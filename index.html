@@ -103,6 +103,10 @@ select.yr-sel{padding:2px 4px;font-size:11px;border:1px solid #d3d1c7;border-rad
 .rate-grades{display:grid;grid-template-columns:1fr;gap:0}
 .rate-grades .ctrl{margin-bottom:7px}
 .rate-grades .ctrl label{min-width:46px;flex:0 0 46px;max-width:none}
+.rate-cell{width:54px;padding:3px 4px;border:1px solid #d3d1c7;border-radius:5px;font-size:12px;text-align:center;font-family:inherit;background:#fff}
+.rate-cell:focus{outline:none;border-color:#185FA5;box-shadow:0 0 0 2px rgba(24,95,165,.15)}
+#rate-matrix td{padding:4px 5px;text-align:center}
+#rate-matrix td:first-child{text-align:left}
 .band-bottom .chart-box{margin-bottom:13px}
 /* SVG 밴드 값 라벨: 흰 외곽선으로 박스선/중간선 위에서도 또렷하게 */
 text.bandlbl{paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:round}
@@ -235,14 +239,6 @@ text.bandlbl{paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:r
       <div class="card" id="rate-card" style="margin-bottom:0">
         <div class="card-title" id="rate-card-title">성과등급별 기본 인상률 (%)</div>
         <div class="rate-toggles">
-          <div class="ctrl" id="rate-payzone-row"><label>직급별 인상률 감쇠</label>
-            <input type="checkbox" id="b-payzone" onchange="updateBand()">
-            <span style="font-size:11px;color:#888;flex:1">선택: 고직급 인건비 통제용</span>
-          </div>
-          <div class="ctrl" id="pz-row"><label>직급당 감소율 (%p)</label>
-            <input type="range" id="b-pzF" min="5" max="25" step="5" value="12" oninput="updateBand()">
-            <span class="val" id="b-pzF-v">12%p</span>
-          </div>
           <div class="ctrl"><label>Compa-ratio Pay Zone</label>
             <input type="checkbox" id="b-compazone" checked onchange="updateBand()">
             <span style="font-size:11px;color:#888;flex:1">ON: 동일 직급 내 밴드 위치별 인상률 조정</span>
@@ -253,13 +249,15 @@ text.bandlbl{paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:r
           </div>
         </div>
         <div class="divider"></div>
+        <div class="group-label">기준 인상률 (전 직급 일괄 적용)</div>
         <div class="rate-grades">
-          <div class="ctrl"><label>S등급</label><input type="range" id="b-S" min="0" max="25" step="1" value="10" oninput="updateBand()"><span class="val" id="b-S-v">10%</span></div>
-          <div class="ctrl"><label>A등급</label><input type="range" id="b-A" min="0" max="25" step="1" value="7" oninput="updateBand()"><span class="val" id="b-A-v">7%</span></div>
-          <div class="ctrl"><label>B등급</label><input type="range" id="b-B" min="0" max="25" step="1" value="4" oninput="updateBand()"><span class="val" id="b-B-v">4%</span></div>
-          <div class="ctrl"><label>C등급</label><input type="range" id="b-C" min="0" max="25" step="1" value="1" oninput="updateBand()"><span class="val" id="b-C-v">1%</span></div>
-          <div class="ctrl"><label>D등급</label><input type="range" id="b-D" min="0" max="25" step="1" value="0" oninput="updateBand()"><span class="val" id="b-D-v">0%</span></div>
+          <div class="ctrl"><label>S등급</label><input type="range" id="b-S" min="0" max="25" step="1" value="10" oninput="document.getElementById('b-S-v').textContent=this.value+'%';applyBaseRate()"><span class="val" id="b-S-v">10%</span></div>
+          <div class="ctrl"><label>A등급</label><input type="range" id="b-A" min="0" max="25" step="1" value="7" oninput="document.getElementById('b-A-v').textContent=this.value+'%';applyBaseRate()"><span class="val" id="b-A-v">7%</span></div>
+          <div class="ctrl"><label>B등급</label><input type="range" id="b-B" min="0" max="25" step="1" value="4" oninput="document.getElementById('b-B-v').textContent=this.value+'%';applyBaseRate()"><span class="val" id="b-B-v">4%</span></div>
+          <div class="ctrl"><label>C등급</label><input type="range" id="b-C" min="0" max="25" step="1" value="1" oninput="document.getElementById('b-C-v').textContent=this.value+'%';applyBaseRate()"><span class="val" id="b-C-v">1%</span></div>
+          <div class="ctrl"><label>D등급</label><input type="range" id="b-D" min="0" max="25" step="1" value="0" oninput="document.getElementById('b-D-v').textContent=this.value+'%';applyBaseRate()"><span class="val" id="b-D-v">0%</span></div>
         </div>
+        <p class="tip" id="rate-card-hint">기준값은 전 직급에 일괄 적용됩니다. 아래 <b>직급 × 성과등급 매트릭스</b>에서 직급별로 따로 조정할 수 있습니다.</p>
       </div>
     </div>
 
@@ -330,7 +328,7 @@ text.bandlbl{paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:r
   <!-- 하단 전체폭: 표 / 요약 / 인사이트 -->
   <div class="band-bottom">
     <div class="chart-box" id="rate-matrix-box">
-      <div class="section-label" style="margin-top:0;margin-bottom:6px">직급 × 성과등급 기준 인상률 매트릭스(Compa-ratio 조정 전)</div>
+      <div class="section-label" style="margin-top:0;margin-bottom:6px">직급 × 성과등급 인상률 매트릭스 — 칸을 직접 입력해 직급별로 다르게 설정 (Compa-ratio 조정 전)</div>
       <div style="overflow-x:auto"><table class="cmp-table" id="rate-matrix"><thead></thead><tbody></tbody></table></div>
     </div>
     <div class="chart-box" id="compa-matrix-box">
@@ -370,14 +368,6 @@ text.bandlbl{paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:r
 
       <div class="card">
         <div class="card-title">인상률 조정 설정</div>
-        <div class="ctrl"><label>직급별 인상률 감쇠</label>
-          <input type="checkbox" id="t-payzone" onchange="BS.payzone=this.checked;document.getElementById('b-payzone').checked=this.checked;updateBand()">
-          <span style="font-size:11px;color:#888;flex:1">선택: 고직급 인건비 통제용</span>
-        </div>
-        <div class="ctrl" id="t-pzF-row"><label>직급당 감소율 (%p)</label>
-          <input type="range" id="t-pzF" min="5" max="25" step="5" value="12" oninput="BS.pzFactor=+this.value;document.getElementById('b-pzF').value=this.value;document.getElementById('t-pzF-v').textContent=this.value+'%p';updateBand()">
-          <span class="val" id="t-pzF-v">12%p</span>
-        </div>
         <div class="ctrl"><label>Compa-ratio Pay Zone</label>
           <input type="checkbox" id="t-compazone" checked onchange="BS.compaZone=this.checked;document.getElementById('b-compazone').checked=this.checked;updateBand()">
           <span style="font-size:11px;color:#888;flex:1">ON: 동일 직급 내 위치별 조정</span>
@@ -386,6 +376,7 @@ text.bandlbl{paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:r
           <input type="range" id="t-czF" min="0" max="3" step="0.1" value="1" oninput="BS.czFactor=+this.value;document.getElementById('b-czF').value=this.value;document.getElementById('b-czF-v').textContent=(+this.value).toFixed(1)+'%p';document.getElementById('t-czF-v').textContent=(+this.value).toFixed(1)+'%p';updateBand()">
           <span class="val" id="t-czF-v">1.0%p</span>
         </div>
+        <p class="tip">직급별 성과 인상률은 ② Pay Band 설정 탭의 매트릭스에서 편집합니다.</p>
       </div>
 
       <div class="card">
@@ -511,7 +502,7 @@ let BS={
   spreads:[20,25,30,35,40,45,50],
   promoDurations:[3,3,4,4,5,5,6],  // years per grade before promotion
   bandTimeScale:true,
-  payzone:false, pzFactor:12,
+  rateMatrix:[],            // 직급별 성과등급 인상률(%) — [{S,A,B,C,D}, ...]
   compaZone:true, czFactor:1,
   rates:{S:10,A:7,B:4,C:1,D:0},
   promoMode:'bonus', promoBonus:15, promoEntryMode:'min', entryPos:'mid', baseRef:'mid'
@@ -530,8 +521,8 @@ function setTxt(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
 function encodeState(){
   const n=BS.numGrades;
   const st={v:1, ps:BS.paySystem, ng:n, bm:BS.baseMid, br:BS.baseRef, bt:BS.bandTimeScale?1:0,
-    pz:BS.payzone?1:0, pzf:BS.pzFactor, cz:BS.compaZone?1:0, czf:BS.czFactor,
-    rt:BS.rates, pm:BS.promoMode, pb:BS.promoBonus, ep:BS.entryPos,
+    pz:0, pzf:0, cz:BS.compaZone?1:0, czf:BS.czFactor,
+    rt:BS.rates, rm:(BS.rateMatrix||[]).slice(0,n).map(o=>Object.assign({},o)), pm:BS.promoMode, pb:BS.promoBonus, ep:BS.entryPos,
     bu:BS.baseUpRate, sr:BS.stepRate, srs:BS.stepRates.slice(0,n), sc:BS.showCompare?1:0,
     mr:BS.midRises.slice(0,n), sp:BS.spreads.slice(0,n), pd:BS.promoDurations.slice(0,n),
     pers:persons.map(p=>({n:p.name, sg:p.startGrade, ss:p.startSalary, yc:p.yearsCount,
@@ -547,7 +538,6 @@ function applyState(st){
     BS.baseMid=+st.bm||3000;
     BS.baseRef=st.br||'mid';
     BS.bandTimeScale=st.bt!=null?!!st.bt:true;
-    BS.payzone=!!st.pz; BS.pzFactor=+st.pzf||12;
     BS.compaZone=st.cz!=null?!!st.cz:true; BS.czFactor=st.czf!=null?+st.czf:1;
     BS.rates=Object.assign({S:10,A:7,B:4,C:1,D:0}, st.rt||{});
     BS.promoMode=st.pm||'bonus'; BS.promoBonus=+st.pb||15;
@@ -559,14 +549,21 @@ function applyState(st){
     BS.promoDurations=padArr(st.pd,BS.numGrades,4);
     BS.stepRates=padArr(st.srs,BS.numGrades,BS.stepRate);
     BS.showCompare=!!st.sc;
+    // 직급별 인상률 매트릭스 복원
+    BS.rateMatrix=[];
+    for(let i=0;i<BS.numGrades;i++){
+      const src=(Array.isArray(st.rm)&&st.rm[i])?st.rm[i]:null;
+      BS.rateMatrix[i]={};
+      RATINGS.forEach(r=>{ BS.rateMatrix[i][r]=(src&&src[r]!=null)?+src[r]:(BS.rates[r]||0); });
+    }
     if(Array.isArray(st.pers)) persons=st.pers.map(p=>({
       name:String(p.n||'학생'), startGrade:+p.sg||0, startSalary:+p.ss||3000,
       yearsCount:+p.yc||15,
       years:(Array.isArray(p.ys)?p.ys:[]).map(y=>({rating:y.r||'B', action:y.a||'none'}))}));
     // DOM 컨트롤 반영
     setVal('b-numGrades',BS.numGrades); setVal('b-base',BS.baseMid); setVal('b-baseRef',BS.baseRef);
-    setChk('b-payzone',BS.payzone); setChk('b-timeScale',BS.bandTimeScale);
-    setVal('b-pzF',BS.pzFactor); setChk('b-compazone',BS.compaZone); setVal('b-czF',BS.czFactor);
+    setChk('b-timeScale',BS.bandTimeScale);
+    setChk('b-compazone',BS.compaZone); setVal('b-czF',BS.czFactor);
     ['S','A','B','C','D'].forEach(r=>setVal('b-'+r,BS.rates[r]));
     setVal('b-promo',BS.promoBonus); setVal('b-entryPos',BS.entryPos);
     setVal('b-baseUp',BS.baseUpRate); setTxt('b-baseUp-v',(+BS.baseUpRate).toFixed(1)+'%');
@@ -628,9 +625,32 @@ function getGrades(){
   return g;
 }
 
-function getGradeRateFactor(gi){
-  if(!BS.payzone) return 1;
-  return Math.max(0,1-gi*BS.pzFactor/100);
+// 직급별 성과등급 인상률 매트릭스 보장(누락 시 기준값으로 채움)
+function ensureRateMatrix(){
+  if(!Array.isArray(BS.rateMatrix)) BS.rateMatrix=[];
+  for(let i=0;i<BS.numGrades;i++){
+    if(!BS.rateMatrix[i]) BS.rateMatrix[i]=Object.assign({},BS.rates);
+    RATINGS.forEach(r=>{ if(BS.rateMatrix[i][r]==null) BS.rateMatrix[i][r]=BS.rates[r]||0; });
+  }
+}
+// 직급(gi)·성과등급(r)의 인상률
+function getRate(gi,r){
+  ensureRateMatrix();
+  const row=BS.rateMatrix[Math.min(gi,BS.numGrades-1)];
+  return (row&&row[r]!=null)?+row[r]:(BS.rates[r]||0);
+}
+// 기준 인상률 슬라이더 → 전 직급 일괄 적용
+function applyBaseRate(){
+  RATINGS.forEach(r=>{ const e=document.getElementById('b-'+r); if(e) BS.rates[r]=+e.value; });
+  ensureRateMatrix();
+  for(let gi=0;gi<BS.numGrades;gi++) RATINGS.forEach(r=>BS.rateMatrix[gi][r]=BS.rates[r]);
+  updateBand();
+}
+// 매트릭스 셀 직접 편집(해당 직급·등급만 변경)
+function setCellRate(gi,r,v){
+  ensureRateMatrix();
+  BS.rateMatrix[gi][r]=Math.max(0,+v||0);
+  updateBand();
 }
 
 function getCompaRatio(sal,grade){
@@ -668,9 +688,8 @@ function getCompaZoneAdj(sal,grade){
 function getEffRate(base,gi,sal=null){
   const grades=getGrades();
   const grade=grades[Math.min(gi,grades.length-1)];
-  const gradeFactor=getGradeRateFactor(gi);
   const adj=sal==null ? 0 : getCompaZoneAdj(sal,grade);
-  return +Math.max(0, base*gradeFactor + adj).toFixed(1);
+  return +Math.max(0, base + adj).toFixed(1);
 }
 
 function calcPromoSal(cur,toGi,grades){
@@ -682,7 +701,7 @@ function calcPromoSal(cur,toGi,grades){
 }
 
 // 비누적식 기본급 인상률 — 성과 무관, 직급 감쇠 옵션만 반영
-function getBaseUpRate(gi){ return +Math.max(0, BS.baseUpRate*getGradeRateFactor(gi)).toFixed(2); }
+function getBaseUpRate(gi){ return +Math.max(0, BS.baseUpRate).toFixed(2); }
 // 호봉제 자동 승급률 — 직급별 설정값(성과/위치 무관)
 function getStepRate(gi){
   const v=(BS.stepRates && BS.stepRates[gi]!=null) ? BS.stepRates[gi] : BS.stepRate;
@@ -704,7 +723,7 @@ function simulateCumulative(p){
   for(let y=0;y<Math.min(p.yearsCount,p.years.length);y++){
     const yr=p.years[y]; const rt=yr.rating||'B'; const ac=yr.action||'none';
     // 1) 성과 인상 (현재 직급 기준 compa 반영) — 기본급에 누적
-    const rate=getEffRate(BS.rates[rt]||0,gi,sal);
+    const rate=getEffRate(getRate(gi,rt),gi,sal);
     let ns=Math.round(sal*(1+rate/100));
     // 2) 승진 처리
     if(ac==='promo'&&gi<n-1){ ns=calcPromoSal(ns,gi+1,grades); gi++; }
@@ -736,7 +755,7 @@ function simulateNonCum(p){
     nb=Math.min(nb,cMax); nb=Math.max(nb,cMin);
     base=nb;
     // 4) 당해 성과급(기본급 대비 일회성, 누적 안 됨)
-    const bonusRate=BS.rates[rt]||0;
+    const bonusRate=getRate(gi,rt);
     const bonus=Math.round(base*bonusRate/100);
     const total=base+bonus;
     data.push({year:y+1,sal:base,base,bonus,total,gi,rating:rt,action:ac,cappedMax});
@@ -1092,9 +1111,7 @@ function updateBand(){
   if(brEl){ BS.baseRef=brEl.value; }
   const lbl=document.getElementById('b-base-label');
   if(lbl) lbl.textContent=BS.baseRef==='min'?'G1 Min (만원)':'G1 Mid (만원)';
-  BS.payzone=document.getElementById('b-payzone').checked;
   BS.bandTimeScale=document.getElementById('b-timeScale')?.checked ?? true;
-  BS.pzFactor=+document.getElementById('b-pzF').value;
   BS.compaZone=document.getElementById('b-compazone').checked;
   BS.czFactor=+document.getElementById('b-czF').value;
   ['S','A','B','C','D'].forEach(r=>BS.rates[r]=+document.getElementById(`b-${r}`).value);
@@ -1103,10 +1120,8 @@ function updateBand(){
   if(epEl) BS.entryPos=epEl.value;
 
   document.getElementById('b-base-v').textContent=fmt(BS.baseMid)+'만';
-  document.getElementById('b-pzF-v').textContent=BS.pzFactor+'%p';
   document.getElementById('b-czF-v').textContent=BS.czFactor.toFixed(1)+'%p';
   ['S','A','B','C','D'].forEach(r=>document.getElementById(`b-${r}-v`).textContent=BS.rates[r]+'%');
-  document.getElementById('pz-row').style.display=BS.payzone?'flex':'none';
   document.getElementById('cz-row').style.display=BS.compaZone?'flex':'none';
   const xl=document.getElementById('band-xmode-label');
   if(xl) xl.textContent=BS.bandTimeScale?'x축 = 평균 승진 소요기간':'x축 = 직급 균등 간격';
@@ -1150,17 +1165,15 @@ function renderCompaRateMatrix(grades){
   const gi=0;
   const grade=grades[0];
   tbl.querySelector('tbody').innerHTML=zones.map((z,zi)=>{
-    const gradeFactor=getGradeRateFactor(gi);
     const isBase=(zi===3);
     const rowStyle=isBase?'background:#f5f5f3;font-weight:500':'';
 
     const cells=RATINGS.map(r=>{
-      const base=BS.rates[r];
+      const base=getRate(gi,r);
       const fakeSal=z.cr*grade.mid/100;
       const adj=getCompaZoneAdj(fakeSal,grade);
-      const gradeFactor=getGradeRateFactor(gi);
-      const eff=+Math.max(0, base*gradeFactor + adj).toFixed(1);
-      const base0=+Math.max(0,base*gradeFactor).toFixed(1);
+      const eff=+Math.max(0, base + adj).toFixed(1);
+      const base0=+Math.max(0,base).toFixed(1);
       const diff=+(eff-base0).toFixed(1);
       const diffStr=diff>0?`<span style="color:#1D9E75;font-size:10px"> +${diff}%p</span>`:
                     diff<0?`<span style="color:#E24B4A;font-size:10px"> ${diff}%p</span>`:
@@ -1178,10 +1191,11 @@ function renderCompaRateMatrix(grades){
 }
 
 function renderRateMatrix(grades){
+  ensureRateMatrix();
   const rC={S:'#185FA5',A:'#3B6D11',B:'#854F0B',C:'#993556',D:'#A32D2D'};
   const tbl=document.getElementById('rate-matrix');
   tbl.querySelector('thead').innerHTML='<tr><th>직급</th>'+RATINGS.map(r=>`<th style="color:${rC[r]}">${r}</th>`).join('')+'</tr>';
-  tbl.querySelector('tbody').innerHTML=grades.map((g,gi)=>`<tr><td><strong>${g.name}</strong></td>${RATINGS.map(r=>{const v=getEffRate(BS.rates[r],gi);const c=v>=BS.rates.S*0.7?'badge-S':v>=BS.rates.B?'badge-A':v>0?'badge-B':'badge-D';return `<td><span class="badge ${c}">${v}%</span></td>`;}).join('')}</tr>`).join('');
+  tbl.querySelector('tbody').innerHTML=grades.map((g,gi)=>`<tr><td><strong>${g.name}</strong></td>${RATINGS.map(r=>`<td><input type="number" class="rate-cell" min="0" max="30" step="0.5" value="${getRate(gi,r)}" onchange="setCellRate(${gi},'${r}',this.value)"></td>`).join('')}</tr>`).join('');
 }
 
 function renderOverlapTable(grades){
@@ -1207,11 +1221,11 @@ function renderBandSummary(grades){
     <div class="metric"><div class="lbl">G${n} 중간값</div><div class="num">${fmt(grades[n-1].mid)}만</div></div>
     <div class="metric"><div class="lbl">배율</div><div class="num">${ratio}배</div></div>
     <div class="metric"><div class="lbl">평균 범위폭</div><div class="num">${avgSp}%</div></div>`;
-  document.getElementById('band-insight').textContent=`💡 최상/최하 배율 ${ratio}배 | 평균 범위폭 ${avgSp}% | ${BS.payzone?`직급별 감쇠(직급당 ${BS.pzFactor}%p)`:'직급 감쇠 없음'} · ${BS.compaZone?`Compa-ratio Pay Zone(강도 ${BS.czFactor}%)`:'Compa-ratio 조정 없음'} | 승진→${{bonus:'승진가산형','keep-or-min':'하한 보정형','min-entry':'하단 고정형'}[BS.promoMode]}`;
+  document.getElementById('band-insight').textContent=`💡 최상/최하 배율 ${ratio}배 | 평균 범위폭 ${avgSp}% | 직급별 성과 인상률 직접 설정 · ${BS.compaZone?`Compa-ratio Pay Zone(강도 ${BS.czFactor}%)`:'Compa-ratio 조정 없음'} | 승진→${{bonus:'승진가산형','keep-or-min':'하한 보정형','min-entry':'하단 고정형'}[BS.promoMode]}`;
   document.getElementById('band-pros-cons').innerHTML=`<div class="pros-cons">
     <div class="pros"><h4>현재 설계 장점</h4><ul>
       <li>직급별 개별 설정 → 정교한 차등화</li>
-      <li>${BS.payzone?'직급별 감쇠: 고직급 인건비 상승 통제':'직급 감쇠 없음: 운영 단순'}</li>
+      <li>직급별 인상률을 직접 설정해 상위 직급 인건비를 정밀 통제</li>
       <li>${{bonus:'승진 동기부여 강화','keep-or-min':'인건비 통제와 안정감 유지','min-entry':'승진 시 인건비 통제 극대화, 밴드 내 성장 여지 최대 확보'}[BS.promoMode]}</li>
     </ul></div>
     <div class="cons"><h4>유의사항</h4><ul>
@@ -1687,17 +1701,11 @@ function switchTab(t){
   } else if(t==='position'){
     renderPositionAnalysis();
   } else {
-    const tzEl=document.getElementById('t-payzone');
-    const tzFEl=document.getElementById('t-pzF');
     const czEl=document.getElementById('t-compazone');
     const czFEl=document.getElementById('t-czF');
-    if(tzEl) tzEl.checked=BS.payzone;
-    if(tzFEl){ tzFEl.value=BS.pzFactor; document.getElementById('t-pzF-v').textContent=BS.pzFactor+'%p'; }
     if(czEl) czEl.checked=BS.compaZone;
-    if(czFEl){ czFEl.value=BS.czFactor; document.getElementById('t-czF-v').textContent=BS.czFactor+'%'; }
-    const pzRow=document.getElementById('t-pzF-row');
+    if(czFEl){ czFEl.value=BS.czFactor; document.getElementById('t-czF-v').textContent=BS.czFactor.toFixed(1)+'%p'; }
     const czRow=document.getElementById('t-czF-row');
-    if(pzRow) pzRow.style.display=BS.payzone?'flex':'none';
     if(czRow) czRow.style.display=BS.compaZone?'flex':'none';
     renderAllEditors();
     updateTrajectoryCharts();
@@ -1737,9 +1745,6 @@ function applyModeUI(){
   if(rt) rt.textContent = m==='noncumulative'?'성과등급별 성과급률 (Bonus %)' : m==='step'?'성과등급 (호봉제는 급여 미반영)' : '성과등급별 기본 인상률 (%)';
   const rc=document.getElementById('rate-card');
   if(rc) rc.style.opacity = m==='step'?'0.5':'1';
-  // payzone/compazone 행은 호봉제에서 무의미 → 숨김
-  show('rate-payzone-row', m!=='step');
-  const pzRow=document.getElementById('pz-row'); if(pzRow) pzRow.style.display=(m!=='step'&&BS.payzone)?'flex':'none';
 }
 
 function renderSystemDetail(){
@@ -1787,6 +1792,7 @@ function initDefaults(){
   ];
   syncScheduledPromotions();
   renderMidRiseInputs(); renderSpreadInputs(); renderPromoDurInputs(); renderStepRateInputs();
+  ensureRateMatrix();
   selectPromoMode('bonus'); syncGradeSelector();
   selectPaySystem('cumulative');
   updateBand();
