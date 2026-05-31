@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>급여 궤적 시뮬레이터</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Malgun Gothic',sans-serif;background:#f5f5f3;color:#1a1a18;font-size:14px;line-height:1.6}
+.app{max-width:1140px;margin:0 auto;padding:20px 16px}
+h1{font-size:19px;font-weight:500;margin-bottom:3px}
+.subtitle{font-size:12px;color:#6b6b67;margin-bottom:16px}
+.tabs{display:flex;border-bottom:1.5px solid #d3d1c7;margin-bottom:20px}
+.tab{padding:9px 18px;font-size:13px;cursor:pointer;border:none;background:none;color:#888;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;transition:all .15s;white-space:nowrap}
+.tab:hover{color:#333}.tab.active{color:#1a1a18;border-bottom-color:#185FA5;font-weight:500}
+.panel{display:none}.panel.active{display:block}
+.row{display:flex;gap:16px;align-items:flex-start}
+.col-left{width:360px;flex-shrink:0}
+.col-right{flex:1;min-width:0}
+.card{background:#fff;border:1px solid #e5e4df;border-radius:10px;padding:15px;margin-bottom:13px}
+.card-title{font-size:13px;font-weight:500;margin-bottom:11px;padding-bottom:8px;border-bottom:1px solid #f0eeea}
+.ctrl{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.ctrl label{font-size:12px;color:#6b6b67;min-width:130px;flex-shrink:0}
+.ctrl input[type=range]{flex:1;accent-color:#378ADD}
+.ctrl select{flex:1;padding:5px 7px;font-size:12px;border:1px solid #d3d1c7;border-radius:6px;background:#fff}
+.ctrl input[type=checkbox]{width:16px;height:16px;accent-color:#378ADD;flex-shrink:0}
+.val{font-size:12px;font-weight:500;min-width:54px;text-align:right}
+.btn{padding:6px 13px;font-size:12px;border:1px solid #d3d1c7;border-radius:6px;background:#fff;cursor:pointer;color:#1a1a18}
+.btn:hover{background:#f5f5f3}.btn-primary{background:#185FA5;color:#fff;border-color:#185FA5}.btn-primary:hover{background:#0c447c}
+.btn-danger{color:#A32D2D;border-color:#F7C1C1}.btn-danger:hover{background:#FCEBEB}
+.btn-sm{padding:3px 9px;font-size:11px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;margin:11px 0}
+.metric{background:#f5f5f3;border-radius:7px;padding:9px 11px}
+.metric .lbl{font-size:10px;color:#888;margin-bottom:1px;text-transform:uppercase;letter-spacing:.4px}
+.metric .num{font-size:15px;font-weight:500}
+.person-card{background:#fff;border:1.5px solid #e5e4df;border-radius:8px;padding:10px 12px;cursor:pointer;margin-bottom:7px}
+.person-card.active{border-color:#185FA5;background:#f0f6fc}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0}
+.badge{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;font-weight:500;vertical-align:middle}
+.badge-S{background:#E6F1FB;color:#185FA5}.badge-A{background:#EAF3DE;color:#3B6D11}
+.badge-B{background:#fff8e6;color:#854F0B}.badge-C{background:#FBEAF0;color:#993556}
+.badge-D{background:#FCEBEB;color:#A32D2D}.badge-info{background:#E6F1FB;color:#185FA5}
+.badge-warn{background:#FAEEDA;color:#854F0B}
+.year-row{display:flex;align-items:center;gap:5px;margin-bottom:4px;background:#f9f9f7;border-radius:5px;padding:4px 7px}
+.year-num{font-size:11px;color:#888;min-width:30px;font-weight:500}
+.year-gtag{font-size:11px;color:#185FA5;min-width:24px;font-weight:500}
+select.yr-sel{padding:2px 4px;font-size:11px;border:1px solid #d3d1c7;border-radius:4px;background:#fff}
+.insight{background:#E6F1FB;border-left:3px solid #378ADD;border-radius:0 7px 7px 0;padding:9px 13px;font-size:12px;color:#0c447c;margin:10px 0;line-height:1.6}
+.warn-box{background:#FAEEDA;border-left:3px solid #BA7517;border-radius:0 7px 7px 0;padding:9px 13px;font-size:12px;color:#633806;margin:7px 0}
+.pros-cons{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.pros{background:#EAF3DE;border:1px solid #C0DD97;border-radius:7px;padding:10px}
+.cons{background:#FCEBEB;border:1px solid #F7C1C1;border-radius:7px;padding:10px}
+.pros h4{font-size:11px;font-weight:500;color:#3B6D11;margin-bottom:5px}
+.cons h4{font-size:11px;font-weight:500;color:#A32D2D;margin-bottom:5px}
+.pros li,.cons li{font-size:11px;margin-bottom:3px;list-style:none;padding-left:13px;position:relative}
+.pros li::before{content:'✓';position:absolute;left:0;color:#3B6D11}.cons li::before{content:'✗';position:absolute;left:0;color:#A32D2D}
+.chart-box{background:#fff;border:1px solid #e5e4df;border-radius:10px;padding:15px;margin-bottom:13px}
+.legend-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:11px;color:#555}
+.leg-item{display:flex;align-items:center;gap:4px}
+.leg-swatch{width:12px;height:12px;border-radius:2px;display:inline-block;flex-shrink:0}
+.section-label{font-size:12px;font-weight:500;color:#555;margin:10px 0 5px}
+.cmp-table{width:100%;border-collapse:collapse;font-size:12px}
+.cmp-table th{background:#f5f5f3;padding:6px 9px;text-align:left;font-weight:500;border-bottom:1px solid #e5e4df;color:#555;white-space:nowrap}
+.cmp-table td{padding:6px 9px;border-bottom:1px solid #f0eeea;vertical-align:middle}
+.cmp-table tr:last-child td{border-bottom:none}
+.pattern-btn{padding:4px 8px;font-size:11px;border:1px solid #d3d1c7;border-radius:4px;background:#fff;cursor:pointer;margin-bottom:3px}
+.pattern-btn:hover{background:#f0f6fc;border-color:#185FA5;color:#185FA5}
+.tip{font-size:11px;color:#888;font-style:italic;margin-bottom:5px}
+.divider{height:1px;background:#f0eeea;margin:10px 0}
+.flex-end{display:flex;justify-content:flex-end;gap:7px;margin-top:9px}
+.group-label{font-size:11px;font-weight:500;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px;padding-bottom:3px;border-bottom:1px solid #f0eeea}
+.radio-opt{display:flex;align-items:flex-start;gap:7px;padding:7px 9px;border:1px solid #e5e4df;border-radius:6px;cursor:pointer;margin-bottom:5px}
+.radio-opt:hover{border-color:#b5d4f4}.radio-opt.selected{border-color:#185FA5;background:#f0f6fc}
+.radio-opt input[type=radio]{margin-top:2px;accent-color:#185FA5;flex-shrink:0}
+.radio-opt .opt-title{font-size:12px;font-weight:500}.radio-opt .opt-desc{font-size:11px;color:#888;margin-top:1px}
+.grade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:7px;margin-bottom:5px;width:100%}
+.grade-cell{background:#f9f9f7;border:1px solid #eee;border-radius:7px;padding:6px 4px;text-align:center;min-width:0}
+.grade-cell .g-label{font-size:11px;color:#666;font-weight:500;margin-bottom:4px;white-space:nowrap}
+.grade-cell input[type=number]{width:100%;max-width:58px;padding:3px 4px;font-size:12px;border:1px solid #d3d1c7;border-radius:4px;text-align:center;background:#fff}
+.grade-cell input[type=number]:focus{outline:none;border-color:#185FA5}
+.grade-cell .unit{display:block;font-size:10px;color:#888;margin-top:2px}
+
+.editor-ctrl{display:grid;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:9px}
+.editor-ctrl label{font-size:12px;color:#6b6b67;white-space:nowrap}
+.editor-ctrl select{width:100%;min-width:0;padding:5px 7px;font-size:12px;border:1px solid #d3d1c7;border-radius:6px;background:#fff}
+.salary-ctrl{display:grid;grid-template-columns:86px minmax(0,1fr) 72px;align-items:center;gap:8px;margin-bottom:9px}
+.salary-ctrl label{font-size:12px;color:#6b6b67;white-space:nowrap}
+.salary-ctrl input[type=range]{width:100%;min-width:0;accent-color:#378ADD}
+.salary-ctrl .val{font-size:12px;font-weight:500;min-width:0;text-align:right;white-space:nowrap}
+/* SVG band chart */
+.band-svg-wrap{width:100%;overflow:hidden}
+.band-svg-wrap svg{display:block;width:100%}
+/* TAB1 surround layout: 좌 옵션 | 중앙 Pay Band(고정) | 우 옵션 */
+.band-layout{display:grid;grid-template-columns:272px minmax(360px,1fr) 252px;gap:12px;align-items:stretch;margin-bottom:12px}
+.band-layout .card{margin-bottom:12px}
+.band-center-sticky{position:sticky;top:8px;z-index:2}
+/* 좁은 좌/우 컬럼: 라벨이 셀렉트/슬라이더를 밀어내 텍스트가 잘리는 것 방지 */
+.band-col-left .ctrl label,.band-col-right .ctrl label{min-width:0;flex:0 0 auto;max-width:46%}
+.band-col-left .ctrl select,.band-col-right .ctrl select{flex:1 1 auto;min-width:0}
+.band-col-left .ctrl input[type=range],.band-col-right .ctrl input[type=range]{flex:1 1 auto;min-width:0}
+.rate-toggles .ctrl label{max-width:none;flex:0 0 auto}
+.rate-grades{display:grid;grid-template-columns:1fr;gap:0}
+.rate-grades .ctrl{margin-bottom:7px}
+.rate-grades .ctrl label{min-width:46px;flex:0 0 46px;max-width:none}
+.band-bottom .chart-box{margin-bottom:13px}
+/* SVG 밴드 값 라벨: 흰 외곽선으로 박스선/중간선 위에서도 또렷하게 */
+text.bandlbl{paint-order:stroke;stroke:#fff;stroke-width:2.6px;stroke-linejoin:round}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.share-tools{display:flex;gap:6px;flex-shrink:0}
+#share-hint{color:#999}
+@media(max-width:1040px){
+  .band-layout{grid-template-columns:1fr}
+  .band-center-sticky{position:static}
+  .band-col-left .ctrl label,.band-col-right .ctrl label{min-width:130px;max-width:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>급여 궤적 시뮬레이터</h1>
+<div class="header-row">
+  <p class="subtitle" style="margin:0">임금체계 선택 → Pay Band 설계 → 급여 궤적과 Band 내 위치 분석
+    <span id="mode-badge" class="badge badge-info" style="margin-left:6px">누적식 연봉제</span>
+  </p>
+  <div class="share-tools">
+    <button id="share-btn" class="btn btn-primary btn-sm" onclick="copyShareLink()">🔗 공유 링크 복사</button>
+    <button class="btn btn-sm" onclick="resetShare()" title="설정을 처음 상태로 되돌리고 링크를 제거합니다">↺ 초기화</button>
+  </div>
+</div>
+<p class="tip" id="share-hint" style="margin:4px 0 0">이 링크를 열면 지금 화면의 설정(체계·밴드·인원·성과 패턴)이 그대로 재현됩니다. 설정을 바꾸면 주소가 자동 갱신되어 새로고침해도 유지됩니다.</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('system')">① 임금체계 선택</button>
+  <button class="tab" onclick="switchTab('band')">② Pay Band 설정</button>
+  <button class="tab" onclick="switchTab('trajectory')">③ 급여 궤적 설계</button>
+  <button class="tab" onclick="switchTab('position')">④ 직급별 Pay Band 이동</button>
+</div>
+
+<!-- TAB 0 : 임금체계 선택 -->
+<div id="tab-system" class="panel active">
+  <div class="row">
+    <div class="col-left">
+      <div class="card">
+        <div class="card-title">임금체계 선택</div>
+        <p class="tip">먼저 시뮬레이션할 임금체계를 고르세요. 선택에 따라 이후 단계의 설정·계산 로직이 달라집니다.</p>
+        <div class="radio-opt selected" id="sys-cum" onclick="selectPaySystem('cumulative')">
+          <input type="radio" name="pay-sys" value="cumulative" checked>
+          <div><div class="opt-title">누적식 연봉제 (Cumulative)</div>
+          <div class="opt-desc">성과 인상이 <b>기본급에 누적(복리)</b>. 매년 전년도 연봉 위에 성과 인상률이 더해져 격차가 해마다 벌어짐.</div></div>
+        </div>
+        <div class="radio-opt" id="sys-non" onclick="selectPaySystem('noncumulative')">
+          <input type="radio" name="pay-sys" value="noncumulative">
+          <div><div class="opt-title">비누적식 연봉제 (Zero-base)</div>
+          <div class="opt-desc">기본급은 <b>성과 무관 base-up</b>만 적용, 성과 차등은 <b>당해 일회성 성과급</b>으로 지급되고 누적되지 않음. 이듬해는 다시 기본급에서 재평가.</div></div>
+        </div>
+        <div class="radio-opt" id="sys-step" onclick="selectPaySystem('step')">
+          <input type="radio" name="pay-sys" value="step">
+          <div><div class="opt-title">호봉제 (Step / Seniority)</div>
+          <div class="opt-desc">근속연수에 따라 <b>사전에 정해진 임금표대로 매년 자동 인상</b>. 성과등급은 급여에 영향이 없고 승진(직급 변경) 시점만 반영.</div></div>
+        </div>
+        <div class="flex-end">
+          <button class="btn btn-primary" onclick="switchTab('band')">이 체계로 설계 시작 →</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-right">
+      <div class="chart-box">
+        <div class="section-label" style="margin-top:0;margin-bottom:8px">세 체계 한눈에 비교</div>
+        <div style="overflow-x:auto"><table class="cmp-table">
+          <thead><tr><th>구분</th><th>누적식 연봉제</th><th>비누적식 연봉제</th><th>호봉제</th></tr></thead>
+          <tbody>
+            <tr><td><strong>인상 기준</strong></td><td>성과등급별 인상률(기본급 누적)</td><td>기본급 base-up + 당해 성과급</td><td>근속(호봉) 자동 승급</td></tr>
+            <tr><td><strong>성과 반영</strong></td><td>매우 강함(복리 누적)</td><td>중간(당해만, 누적 안 됨)</td><td>없음(승진 시점만)</td></tr>
+            <tr><td><strong>격차 추이</strong></td><td><span class="badge badge-D">해마다 확대</span></td><td><span class="badge badge-warn">대체로 일정</span></td><td><span class="badge badge-info">근속순 동일</span></td></tr>
+            <tr><td><strong>인건비 예측성</strong></td><td>낮음</td><td>중간</td><td>높음</td></tr>
+            <tr><td><strong>대표 장점</strong></td><td>고성과자 강한 동기부여</td><td>성과 보상하되 인건비 통제</td><td>안정·예측 가능, 운영 단순</td></tr>
+            <tr><td><strong>대표 단점</strong></td><td>인건비 급증·하후 격차</td><td>기본급 정체로 체감 저하 가능</td><td>성과 무차별·연공 부담</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div id="system-detail" class="insight"></div>
+      <div id="system-pros-cons"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 1 -->
+<div id="tab-band" class="panel">
+  <div class="band-layout">
+
+    <!-- 왼쪽 옵션: 구조 + 체계 전용 + 성과등급 인상률 -->
+    <div class="band-col-left">
+      <div class="card">
+        <div class="card-title">기본 구조</div>
+        <div class="ctrl"><label>직급 수</label>
+          <select id="b-numGrades" onchange="onNumGradesChange()">
+            <option value="3">3단계</option><option value="4">4단계</option>
+            <option value="5" selected>5단계</option><option value="6">6단계</option><option value="7">7단계</option>
+          </select>
+        </div>
+        <div class="ctrl"><label>G1 기준 유형</label>
+          <select id="b-baseRef" onchange="updateBand();syncEntryPos()">
+            <option value="mid" selected>중간값(Mid)</option>
+            <option value="min">초임(Min)</option>
+          </select>
+        </div>
+        <div class="ctrl"><label id="b-base-label">G1 Mid (만원)</label>
+          <input type="range" id="b-base" min="1500" max="6000" step="100" value="3000" oninput="updateBand()">
+          <span class="val" id="b-base-v">3,000만</span>
+        </div>
+      </div>
+
+      <div class="card" id="sys-param-card">
+        <div class="card-title" id="sys-param-title">체계 전용 설정</div>
+        <div class="ctrl" id="baseup-row" style="display:none"><label>기본급 인상률<br>(Base-up %)</label>
+          <input type="range" id="b-baseUp" min="0" max="10" step="0.5" value="3.5" oninput="BS.baseUpRate=+this.value;document.getElementById('b-baseUp-v').textContent=(+this.value).toFixed(1)+'%';updateBand()">
+          <span class="val" id="b-baseUp-v">3.5%</span>
+        </div>
+        <p class="tip" id="baseup-tip" style="display:none">성과와 무관하게 전 직원 기본급에 동일 적용. 성과 차등은 ‘성과급률’로 당해만 지급(누적 안 됨).</p>
+
+        <div id="step-block" style="display:none">
+          <p class="tip" style="margin-bottom:6px">직급별 호봉 인상률 — 근속 1년당 자동 승급률(성과 무관)</p>
+          <div id="steprate-inputs"></div>
+          <div class="ctrl" style="margin-top:7px"><label>기준 인상률 (%)</label>
+            <input type="range" id="b-step" min="1" max="8" step="0.5" value="3" oninput="applyStepBase(+this.value)">
+            <span class="val" id="b-step-v">3.0%</span>
+          </div>
+          <p class="tip">기준 슬라이더는 전 직급에 일괄 적용. 칸에서 직급별로 따로 조정할 수 있습니다.</p>
+        </div>
+
+        <p class="tip" id="cum-tip">누적식 연봉제는 ‘성과등급별 인상률’이 매년 기본급에 누적됩니다. 별도 전용 설정이 없습니다.</p>
+      </div>
+
+      <div class="card" id="rate-card" style="margin-bottom:0">
+        <div class="card-title" id="rate-card-title">성과등급별 기본 인상률 (%)</div>
+        <div class="rate-toggles">
+          <div class="ctrl" id="rate-payzone-row"><label>직급별 인상률 감쇠</label>
+            <input type="checkbox" id="b-payzone" onchange="updateBand()">
+            <span style="font-size:11px;color:#888;flex:1">선택: 고직급 인건비 통제용</span>
+          </div>
+          <div class="ctrl" id="pz-row"><label>직급당 감소율 (%p)</label>
+            <input type="range" id="b-pzF" min="5" max="25" step="5" value="12" oninput="updateBand()">
+            <span class="val" id="b-pzF-v">12%p</span>
+          </div>
+          <div class="ctrl"><label>Compa-ratio Pay Zone</label>
+            <input type="checkbox" id="b-compazone" checked onchange="updateBand()">
+            <span style="font-size:11px;color:#888;flex:1">ON: 동일 직급 내 밴드 위치별 인상률 조정</span>
+          </div>
+          <div class="ctrl" id="cz-row"><label>Zone 조정 강도 (%p)</label>
+            <input type="range" id="b-czF" min="0" max="3" step="0.1" value="1" oninput="updateBand()">
+            <span class="val" id="b-czF-v">1.0%p</span>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="rate-grades">
+          <div class="ctrl"><label>S등급</label><input type="range" id="b-S" min="0" max="25" step="1" value="10" oninput="updateBand()"><span class="val" id="b-S-v">10%</span></div>
+          <div class="ctrl"><label>A등급</label><input type="range" id="b-A" min="0" max="25" step="1" value="7" oninput="updateBand()"><span class="val" id="b-A-v">7%</span></div>
+          <div class="ctrl"><label>B등급</label><input type="range" id="b-B" min="0" max="25" step="1" value="4" oninput="updateBand()"><span class="val" id="b-B-v">4%</span></div>
+          <div class="ctrl"><label>C등급</label><input type="range" id="b-C" min="0" max="25" step="1" value="1" oninput="updateBand()"><span class="val" id="b-C-v">1%</span></div>
+          <div class="ctrl"><label>D등급</label><input type="range" id="b-D" min="0" max="25" step="1" value="0" oninput="updateBand()"><span class="val" id="b-D-v">0%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 가운데: Pay Band (스크롤해도 고정) -->
+    <div class="band-col-center">
+      <div class="band-center-sticky">
+        <div class="chart-box" style="margin-bottom:0">
+          <div class="section-label" style="margin-top:0;margin-bottom:8px">Pay Band 구조</div>
+          <div class="legend-row">
+            <span class="leg-item"><span class="leg-swatch" style="background:rgba(55,138,221,0.16);border:1.5px solid rgba(24,95,165,0.45)"></span>밴드 범위</span>
+            <span class="leg-item"><span style="width:20px;height:2px;background:#E24B4A;display:inline-block;vertical-align:middle"></span>중간값</span>
+            <span class="leg-item"><span style="width:20px;height:0;border-top:2px dashed #aaa;display:inline-block;vertical-align:middle"></span>최솟값/최댓값</span>
+            <span class="leg-item" id="band-xmode-label" style="color:#888">x축 = 평균 승진 소요기간</span>
+          </div>
+          <div class="band-svg-wrap" id="band-svg-wrap-1"></div>
+          <div class="metrics" id="band-metrics" style="margin-bottom:0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 오른쪽 옵션: 중간값 상승률 + 범위폭 + 승진 소요기간 -->
+    <div class="band-col-right">
+      <div class="card">
+        <div class="card-title">직급별 중간값 상승률 (%)</div>
+        <p class="tip">각 직급 간 중간값 상승률을 직접 입력</p>
+        <div id="midrise-inputs"></div>
+        <div class="group-label">패턴 빠른 설정</div>
+        <div class="radio-opt selected" id="mr-flat-opt" onclick="applyMRP('flat')"><input type="radio" name="mr-p" value="flat" checked><div><div class="opt-title">균일</div><div class="opt-desc">모든 구간 동일 상승률</div></div></div>
+        <div class="radio-opt" id="mr-prog-opt" onclick="applyMRP('progressive')"><input type="radio" name="mr-p" value="progressive"><div><div class="opt-title">상후하박</div><div class="opt-desc">상위 직급으로 갈수록 더 큰 폭 상승</div></div></div>
+        <div class="radio-opt" id="mr-deg-opt" onclick="applyMRP('degressive')"><input type="radio" name="mr-p" value="degressive"><div><div class="opt-title">하후상박</div><div class="opt-desc">하위 직급 구간 차이를 크게, 상위는 좁게</div></div></div>
+        <div class="ctrl" style="margin-top:7px"><label>기준 상승률 (%)</label>
+          <input type="range" id="b-mrBase" min="5" max="60" step="5" value="25" oninput="applyMRP(curMRP())">
+          <span class="val" id="b-mrBase-v">25%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">직급별 범위폭 (%)</div>
+        <p class="tip">각 직급의 범위폭 (최댓값−최솟값)/중간값×100</p>
+        <div id="spread-inputs"></div>
+        <div class="group-label">패턴 빠른 설정</div>
+        <div class="radio-opt selected" id="sp-grad-opt" onclick="applySPP('graduated')"><input type="radio" name="sp-p" value="graduated" checked><div><div class="opt-title">상후하박</div><div class="opt-desc">하위 좁게, 상위 넓게 — 일반적 설계</div></div></div>
+        <div class="radio-opt" id="sp-flat-opt" onclick="applySPP('flat')"><input type="radio" name="sp-p" value="flat"><div><div class="opt-title">균일</div><div class="opt-desc">모든 직급 동일 범위폭</div></div></div>
+        <div class="radio-opt" id="sp-broad-opt" onclick="applySPP('broadband')"><input type="radio" name="sp-p" value="broadband"><div><div class="opt-title">Broad Band</div><div class="opt-desc">전 직급 넓은 범위폭</div></div></div>
+        <div class="ctrl" style="margin-top:7px"><label>하위직급 범위폭 (%)</label>
+          <input type="range" id="b-spLow" min="5" max="40" step="5" value="20" oninput="applySPP(curSPP())">
+          <span class="val" id="b-spLow-v">20%</span>
+        </div>
+        <div class="ctrl" id="b-spHigh-row"><label>상위직급 범위폭 (%)</label>
+          <input type="range" id="b-spHigh" min="20" max="80" step="5" value="40" oninput="applySPP(curSPP())">
+          <span class="val" id="b-spHigh-v">40%</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">직급별 평균 승진 소요기간 (년)</div>
+        <p class="tip">x축 기준 — 각 직급에서 다음 직급까지 평균 체류 기간</p>
+        <div id="promo-dur-inputs"></div>
+        <div class="divider"></div>
+        <div class="ctrl"><label>Pay Band x축</label>
+          <input type="checkbox" id="b-timeScale" checked onchange="updateBand()">
+          <span style="font-size:11px;color:#888;flex:1">ON: 승진 소요기간에 비례해 폭 표시</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 하단 전체폭: 표 / 요약 / 인사이트 -->
+  <div class="band-bottom">
+    <div class="chart-box" id="rate-matrix-box">
+      <div class="section-label" style="margin-top:0;margin-bottom:6px">직급 × 성과등급 기준 인상률 매트릭스(Compa-ratio 조정 전)</div>
+      <div style="overflow-x:auto"><table class="cmp-table" id="rate-matrix"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <div class="chart-box" id="compa-matrix-box">
+      <div class="section-label" style="margin-top:0;margin-bottom:4px">Compa-ratio별 실제 인상률 (G1 기준 · 성과등급별)</div>
+      <p class="tip" style="margin-bottom:8px">밴드 내 위치(Compa-ratio)에 따라 동일 성과등급도 인상률이 달라집니다. Zone 조정 강도가 높을수록 차이가 커집니다.</p>
+      <div style="overflow-x:auto"><table class="cmp-table" id="compa-rate-matrix"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <div class="chart-box">
+      <div class="section-label" style="margin-top:0;margin-bottom:6px">직급별 구조 요약</div>
+      <div style="overflow-x:auto"><table class="cmp-table">
+        <thead><tr><th>직급</th><th>최솟값</th><th>중간값</th><th>최댓값</th><th>범위폭</th><th>중간값 상승률</th><th>중복비율</th></tr></thead>
+        <tbody id="overlap-tbody"></tbody>
+      </table></div>
+    </div>
+    <div id="band-insight" class="insight"></div>
+    <div id="band-pros-cons"></div>
+  </div>
+</div>
+
+<!-- TAB 2 -->
+<div id="tab-trajectory" class="panel">
+
+  <!-- 상단: 왼쪽 옵션 | 오른쪽 차트 -->
+  <div class="row" style="margin-bottom:0">
+    <div class="col-left">
+
+      <div class="card">
+        <div class="card-title">승진 시 급여 처리 방식</div>
+        <div class="radio-opt" id="pm-keep" onclick="selectPromoMode('keep-or-min')"><input type="radio" name="promo-mode" value="keep-or-min"><div><div class="opt-title">하한 보정형</div><div class="opt-desc">현 급여를 유지하되, 상위직급 하한보다 낮으면 하한까지 보정.</div></div></div>
+        <div class="radio-opt selected" id="pm-bonus" onclick="selectPromoMode('bonus')"><input type="radio" name="promo-mode" value="bonus" checked><div><div class="opt-title">승진가산형</div><div class="opt-desc">현 급여에 승진 인상률을 더하고, 하한 미달 시 보정.</div></div></div>
+        <div class="radio-opt" id="pm-min" onclick="selectPromoMode('min-entry')"><input type="radio" name="promo-mode" value="min-entry"><div><div class="opt-title">하단 고정형</div><div class="opt-desc">승진 즉시 상위직급 최솟값(하단)으로 진입. 인건비 통제 극대화.</div></div></div>
+        <div class="ctrl" id="promo-bonus-row" style="margin-top:6px"><label>승진 인상률 (%)</label>
+          <input type="range" id="b-promo" min="3" max="20" step="1" value="15" oninput="document.getElementById('b-promo-v').textContent=this.value+'%';updateBand()">
+          <span class="val" id="b-promo-v">15%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">인상률 조정 설정</div>
+        <div class="ctrl"><label>직급별 인상률 감쇠</label>
+          <input type="checkbox" id="t-payzone" onchange="BS.payzone=this.checked;document.getElementById('b-payzone').checked=this.checked;updateBand()">
+          <span style="font-size:11px;color:#888;flex:1">선택: 고직급 인건비 통제용</span>
+        </div>
+        <div class="ctrl" id="t-pzF-row"><label>직급당 감소율 (%p)</label>
+          <input type="range" id="t-pzF" min="5" max="25" step="5" value="12" oninput="BS.pzFactor=+this.value;document.getElementById('b-pzF').value=this.value;document.getElementById('t-pzF-v').textContent=this.value+'%p';updateBand()">
+          <span class="val" id="t-pzF-v">12%p</span>
+        </div>
+        <div class="ctrl"><label>Compa-ratio Pay Zone</label>
+          <input type="checkbox" id="t-compazone" checked onchange="BS.compaZone=this.checked;document.getElementById('b-compazone').checked=this.checked;updateBand()">
+          <span style="font-size:11px;color:#888;flex:1">ON: 동일 직급 내 위치별 조정</span>
+        </div>
+        <div class="ctrl" id="t-czF-row"><label>Zone 조정 강도 (%p)</label>
+          <input type="range" id="t-czF" min="0" max="3" step="0.1" value="1" oninput="BS.czFactor=+this.value;document.getElementById('b-czF').value=this.value;document.getElementById('b-czF-v').textContent=(+this.value).toFixed(1)+'%p';document.getElementById('t-czF-v').textContent=(+this.value).toFixed(1)+'%p';updateBand()">
+          <span class="val" id="t-czF-v">1.0%p</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">인원 추가</div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="new-name" placeholder="이름 입력" style="flex:1;padding:5px 9px;font-size:12px;border:1px solid #d3d1c7;border-radius:6px">
+          <button class="btn btn-primary btn-sm" onclick="addPerson()">+ 추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">세 체계 비교</div>
+        <p class="tip">동일 인원을 누적식·비누적식·호봉제로 동시에 시뮬레이션해 격차 추이를 비교합니다.</p>
+        <div class="ctrl"><label>비교 오버레이</label>
+          <input type="checkbox" id="t-compare" onchange="BS.showCompare=this.checked;updateTrajectoryCharts();">
+          <span style="font-size:11px;color:#888;flex:1">ON: 비교 차트 표시</span>
+        </div>
+        <div class="editor-ctrl" id="cmp-person-row" style="display:none"><label>비교 대상</label>
+          <select id="t-cmpPerson" onchange="updateTrajectoryCharts();"></select>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="col-right">
+      <div class="chart-box">
+        <div class="section-label" style="margin-top:0;margin-bottom:8px">Pay Band 위 개인 급여 궤적</div>
+        <div class="legend-row" id="traj-legend-row">
+          <span class="leg-item"><span class="leg-swatch" style="background:rgba(55,138,221,0.11);border:1px dashed rgba(24,95,165,0.30)"></span>직급별 수평 밴드</span>
+          <span class="leg-item"><span style="width:20px;height:0;border-top:2px dashed #E24B4A;display:inline-block;vertical-align:middle;opacity:0.4"></span>중간값</span>
+          <span class="leg-item">▲ = 승진</span>
+          <span class="leg-item"><span style="width:10px;height:10px;border-radius:50%;background:#E24B4A;display:inline-block;vertical-align:middle"></span>상한 도달</span>
+        </div>
+        <div class="band-svg-wrap" id="band-svg-wrap-2"></div>
+      </div>
+      <div class="chart-box" id="compare-box" style="display:none">
+        <div class="section-label" style="margin-top:0;margin-bottom:8px">세 체계 비교 — <span id="cmp-name" style="color:#185FA5"></span></div>
+        <div class="legend-row">
+          <span class="leg-item"><span class="leg-swatch" style="background:#1D6FD6"></span>누적식</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:#D85A30"></span>비누적식(총보상)</span>
+          <span class="leg-item"><span style="width:18px;height:0;border-top:1.4px dashed #D85A30;display:inline-block;vertical-align:middle;opacity:.6"></span>비누적식(기본급)</span>
+          <span class="leg-item"><span class="leg-swatch" style="background:#1D9E75"></span>호봉제</span>
+        </div>
+        <div class="band-svg-wrap" id="compare-wrap"></div>
+        <div id="compare-insight" class="insight" style="margin-bottom:0"></div>
+      </div>
+      <div class="metrics" id="traj-metrics"></div>
+      <div id="traj-warn" class="warn-box" style="display:none"></div>
+      <div id="traj-insight" class="insight" style="display:none"></div>
+      <div id="traj-pros-cons"></div>
+    </div>
+  </div>
+
+  <!-- 하단: 직원별 편집 카드 나란히 -->
+  <div style="margin-top:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:500">직원별 설정 편집</div>
+      <span style="font-size:11px;color:#888">변경 즉시 차트에 반영됩니다</span>
+    </div>
+    <div id="all-editors" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px"></div>
+  </div>
+
+</div>
+</div>
+
+
+<!-- TAB 3 -->
+<div id="tab-position" class="panel">
+  <div class="row">
+    <div class="col-left">
+      <div class="card">
+        <div class="card-title">Pay Band 위치 이동이란?</div>
+        <div class="insight" style="margin-top:0">각 직원의 연차별 급여 이동을 x축=직급인 Pay Band 그래프 위에 표시합니다. 같은 직급 안에서 급여가 밴드 하단에서 상단으로 이동하고, 승진하면 다음 직급 밴드로 넘어가는 모습을 확인할 수 있습니다.</div>
+        <div class="section-label">읽는 방법</div>
+        <table class="cmp-table">
+          <tbody>
+            <tr><td><strong>파란 영역</strong></td><td>각 직급의 Pay Band 범위</td></tr>
+            <tr><td><strong>빨간 점선</strong></td><td>각 직급의 중간값</td></tr>
+            <tr><td><strong>굵은 선</strong></td><td>해당 직원의 연차별 급여 궤적</td></tr>
+            <tr><td><strong>▲</strong></td><td>승진 시점</td></tr>
+            <tr><td><strong>빨간 점</strong></td><td>밴드 상한 도달</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">수업 질문</div>
+        <div class="warn-box" style="margin-top:0">승진 직전에는 기존 직급 밴드의 상단에 가까워질 수 있고, 승진 직후에는 새 직급 밴드의 하단 또는 중간 이하로 재진입할 수 있습니다.</div>
+        <div class="warn-box">고성과자가 상한에 빨리 닿는다면 승진 속도, 밴드 폭, 성과 인상률 중 무엇을 조정해야 할지 토론해 보세요.</div>
+      </div>
+    </div>
+    <div class="col-right">
+      <div class="metrics" id="position-metrics"></div>
+      <div class="chart-box">
+        <div class="section-label" style="margin-top:0;margin-bottom:8px">직급별 Pay Band 위 급여 이동</div>
+        <div class="legend-row" id="person-band-legend-row"></div>
+        <div id="person-band-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px"></div>
+      </div>
+      <div class="chart-box">
+        <div class="section-label" style="margin-top:0;margin-bottom:6px">승진 전후 Pay Band 위치 변화</div>
+        <div style="overflow-x:auto"><table class="cmp-table"><thead><tr><th>직원</th><th>승진 연차</th><th>이동</th><th>승진 전 급여</th><th>승진 후 급여</th><th>해석</th></tr></thead><tbody id="promo-shift-tbody"></tbody></table></div>
+      </div>
+      <div id="position-insight" class="insight"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TCOLORS=['#1D6FD6','#D85A30','#1D9E75','#7F77DD','#C07000','#D4537E'];
+const AVBG=['#E6F1FB','#FAECE7','#E1F5EE','#EEEDFE','#FAEEDA','#FBEAF0'];
+const AVFG=['#185FA5','#712B13','#085041','#3C3489','#633806','#72243E'];
+const RATINGS=['S','A','B','C','D'];
+
+function fmt(n){return Math.round(n).toLocaleString();}
+
+let BS={
+  paySystem:'cumulative',   // 'cumulative' | 'noncumulative' | 'step'
+  baseUpRate:3.5,           // 비누적식: 성과 무관 기본급 인상률(Base-up, %)
+  stepRate:3,               // 호봉제: 기준 자동 승급률(전 직급 일괄용)
+  stepRates:[3,3,3,3,3,3,3],// 호봉제: 직급별 자동 승급률(%)
+  showCompare:false,        // 세 체계 비교 오버레이
+  numGrades:5, baseMid:3000,
+  midRises:[25,25,25,25,25,25],
+  spreads:[20,25,30,35,40,45,50],
+  promoDurations:[3,3,4,4,5,5,6],  // years per grade before promotion
+  bandTimeScale:true,
+  payzone:false, pzFactor:12,
+  compaZone:true, czFactor:1,
+  rates:{S:10,A:7,B:4,C:1,D:0},
+  promoMode:'bonus', promoBonus:15, promoEntryMode:'min', entryPos:'mid', baseRef:'mid'
+};
+let persons=[], activeIdx=0;
+
+// ===== 공유 링크 (설정을 URL 해시에 저장) =====
+let hashReady=false, restoring=false;
+function b64e(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64d(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)));}
+function padArr(a,n,d){const o=[];for(let i=0;i<n;i++){const v=(Array.isArray(a)&&a[i]!=null)?+a[i]:(o[i-1]!=null?o[i-1]:d);o.push(v);}return o;}
+function setVal(id,v){const e=document.getElementById(id);if(e)e.value=v;}
+function setChk(id,v){const e=document.getElementById(id);if(e)e.checked=!!v;}
+function setTxt(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+
+function encodeState(){
+  const n=BS.numGrades;
+  const st={v:1, ps:BS.paySystem, ng:n, bm:BS.baseMid, br:BS.baseRef, bt:BS.bandTimeScale?1:0,
+    pz:BS.payzone?1:0, pzf:BS.pzFactor, cz:BS.compaZone?1:0, czf:BS.czFactor,
+    rt:BS.rates, pm:BS.promoMode, pb:BS.promoBonus, ep:BS.entryPos,
+    bu:BS.baseUpRate, sr:BS.stepRate, srs:BS.stepRates.slice(0,n), sc:BS.showCompare?1:0,
+    mr:BS.midRises.slice(0,n), sp:BS.spreads.slice(0,n), pd:BS.promoDurations.slice(0,n),
+    pers:persons.map(p=>({n:p.name, sg:p.startGrade, ss:p.startSalary, yc:p.yearsCount,
+      ys:(p.years||[]).slice(0,p.yearsCount).map(y=>({r:y.rating, a:y.action}))}))};
+  return b64e(JSON.stringify(st));
+}
+
+function applyState(st){
+  if(!st) return;
+  restoring=true;
+  try{
+    BS.numGrades=Math.min(7,Math.max(3,+st.ng||5));
+    BS.baseMid=+st.bm||3000;
+    BS.baseRef=st.br||'mid';
+    BS.bandTimeScale=st.bt!=null?!!st.bt:true;
+    BS.payzone=!!st.pz; BS.pzFactor=+st.pzf||12;
+    BS.compaZone=st.cz!=null?!!st.cz:true; BS.czFactor=st.czf!=null?+st.czf:1;
+    BS.rates=Object.assign({S:10,A:7,B:4,C:1,D:0}, st.rt||{});
+    BS.promoMode=st.pm||'bonus'; BS.promoBonus=+st.pb||15;
+    BS.entryPos=st.ep||'mid';
+    BS.baseUpRate=st.bu!=null?+st.bu:3.5;
+    BS.stepRate=st.sr!=null?+st.sr:3;
+    BS.midRises=padArr(st.mr,BS.numGrades,25);
+    BS.spreads=padArr(st.sp,BS.numGrades,30);
+    BS.promoDurations=padArr(st.pd,BS.numGrades,4);
+    BS.stepRates=padArr(st.srs,BS.numGrades,BS.stepRate);
+    BS.showCompare=!!st.sc;
+    if(Array.isArray(st.pers)) persons=st.pers.map(p=>({
+      name:String(p.n||'학생'), startGrade:+p.sg||0, startSalary:+p.ss||3000,
+      yearsCount:+p.yc||15,
+      years:(Array.isArray(p.ys)?p.ys:[]).map(y=>({rating:y.r||'B', action:y.a||'none'}))}));
+    // DOM 컨트롤 반영
+    setVal('b-numGrades',BS.numGrades); setVal('b-base',BS.baseMid); setVal('b-baseRef',BS.baseRef);
+    setChk('b-payzone',BS.payzone); setChk('b-timeScale',BS.bandTimeScale);
+    setVal('b-pzF',BS.pzFactor); setChk('b-compazone',BS.compaZone); setVal('b-czF',BS.czFactor);
+    ['S','A','B','C','D'].forEach(r=>setVal('b-'+r,BS.rates[r]));
+    setVal('b-promo',BS.promoBonus); setVal('b-entryPos',BS.entryPos);
+    setVal('b-baseUp',BS.baseUpRate); setTxt('b-baseUp-v',(+BS.baseUpRate).toFixed(1)+'%');
+    setVal('b-step',BS.stepRate); setTxt('b-step-v',(+BS.stepRate).toFixed(1)+'%');
+    setChk('t-compare',BS.showCompare);
+    // 그리드/모드/에디터 재렌더
+    renderMidRiseInputs(); renderSpreadInputs(); renderPromoDurInputs(); renderStepRateInputs();
+    selectPromoMode(BS.promoMode);
+    selectPaySystem(st.ps||'cumulative');
+    renderAllEditors();
+    updateBand();
+  }catch(e){ console.warn('applyState 실패',e); }
+  finally{ restoring=false; }
+}
+
+function loadStateFromHash(){
+  const m=(location.hash||'').match(/[#&]s=([^&]+)/);
+  if(!m) return false;
+  try{ applyState(JSON.parse(b64d(m[1]))); return true; }
+  catch(e){ console.warn('링크 해석 실패',e); return false; }
+}
+
+// 설정이 바뀔 때마다 주소창 자동 갱신(기록은 쌓지 않음)
+function syncHash(){
+  if(!hashReady||restoring) return;
+  try{ history.replaceState(null,'','#s='+encodeState()); }catch(e){}
+}
+
+function copyShareLink(){
+  const enc=encodeState();
+  try{ history.replaceState(null,'','#s='+enc); }catch(e){}
+  const url=location.href;
+  const btn=document.getElementById('share-btn');
+  const flash=(txt)=>{ if(btn){ const t=btn.dataset.label||btn.textContent; btn.dataset.label=t; btn.textContent=txt; setTimeout(()=>{btn.textContent=t;},1900);} };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(()=>flash('✓ 링크가 복사되었습니다'))
+      .catch(()=>{ window.prompt('아래 링크를 복사하세요:',url); flash('🔗 공유 링크 복사'); });
+  } else { window.prompt('아래 링크를 복사하세요:',url); }
+}
+
+function resetShare(){
+  if(!confirm('설정을 처음 상태로 되돌리고 링크를 제거할까요?')) return;
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  location.reload();
+}
+
+function getGrades(){
+  const n=BS.numGrades; const g=[];
+  // baseRef: 'mid' → baseMid가 중간값, 'min' → baseMid가 초임(min)이므로 mid로 역산
+  const sp0=BS.spreads[0]||20;
+  let mid = BS.baseRef==='min'
+    ? Math.round(BS.baseMid / (1 - sp0/200))  // min = mid*(1-sp/200) → mid = min/(1-sp/200)
+    : BS.baseMid;
+  for(let i=0;i<n;i++){
+    const sp=BS.spreads[i]||20; const half=mid*sp/200;
+    g.push({name:'G'+(i+1),mid:Math.round(mid),min:Math.round(mid-half),max:Math.round(mid+half),spread:sp});
+    if(i<n-1) mid=mid*(1+(BS.midRises[i]||20)/100);
+  }
+  return g;
+}
+
+function getGradeRateFactor(gi){
+  if(!BS.payzone) return 1;
+  return Math.max(0,1-gi*BS.pzFactor/100);
+}
+
+function getCompaRatio(sal,grade){
+  return grade.mid>0 ? sal/grade.mid*100 : 100;
+}
+
+function getBandPosition(sal,grade){
+  const span=grade.max-grade.min;
+  if(span<=0) return 50;
+  return Math.max(0,Math.min(100,(sal-grade.min)/span*100));
+}
+
+function getBandPositionLabel(sal,grade){
+  const cr=getCompaRatio(sal,grade);
+  if(cr<85) return '하한권 · 빠른 보정 필요';
+  if(cr<95) return '중간값 이하 · 성장 여지 큼';
+  if(cr<=105) return '중간값 근처 · 표준 위치';
+  if(cr<=115) return '중간값 초과 · 인상률 완화 구간';
+  return '상한 접근 · 승진/역할확대 검토';
+}
+
+// Compa-ratio에 따른 인상률 %p 조정값 반환 (배율이 아닌 가감)
+function getCompaZoneAdj(sal,grade){
+  if(!BS.compaZone) return 0;
+  const cr=getCompaRatio(sal,grade);
+  const p=BS.czFactor; // %p 단위
+  if(cr<80)  return  p*1.5;
+  if(cr<90)  return  p*1.0;
+  if(cr<100) return  p*0.5;
+  if(cr<110) return  0;
+  if(cr<120) return -p*0.5;
+  return            -p*1.0;
+}
+
+function getEffRate(base,gi,sal=null){
+  const grades=getGrades();
+  const grade=grades[Math.min(gi,grades.length-1)];
+  const gradeFactor=getGradeRateFactor(gi);
+  const adj=sal==null ? 0 : getCompaZoneAdj(sal,grade);
+  return +Math.max(0, base*gradeFactor + adj).toFixed(1);
+}
+
+function calcPromoSal(cur,toGi,grades){
+  const nxt=grades[toGi];
+  if(BS.promoMode==='keep-or-min') return Math.max(cur,nxt.min);
+  if(BS.promoMode==='min-entry') return nxt.min;
+  // bonus mode
+  return Math.max(Math.round(cur*(1+BS.promoBonus/100)),nxt.min);
+}
+
+// 비누적식 기본급 인상률 — 성과 무관, 직급 감쇠 옵션만 반영
+function getBaseUpRate(gi){ return +Math.max(0, BS.baseUpRate*getGradeRateFactor(gi)).toFixed(2); }
+// 호봉제 자동 승급률 — 직급별 설정값(성과/위치 무관)
+function getStepRate(gi){
+  const v=(BS.stepRates && BS.stepRates[gi]!=null) ? BS.stepRates[gi] : BS.stepRate;
+  return +Math.max(0,v).toFixed(2);
+}
+
+// 라우터: 선택된 임금체계에 맞는 시뮬레이터 호출
+function simulate(p){
+  if(BS.paySystem==='noncumulative') return simulateNonCum(p);
+  if(BS.paySystem==='step') return simulateStep(p);
+  return simulateCumulative(p);
+}
+
+// ① 누적식 연봉제 — 성과 인상이 기본급에 누적(복리)
+function simulateCumulative(p){
+  const grades=getGrades(); const n=grades.length;
+  let sal=p.startSalary, gi=Math.min(p.startGrade,n-1);
+  const data=[{year:0,sal,base:sal,bonus:0,total:sal,gi,rating:'-',action:'-',cappedMax:false}];
+  for(let y=0;y<Math.min(p.yearsCount,p.years.length);y++){
+    const yr=p.years[y]; const rt=yr.rating||'B'; const ac=yr.action||'none';
+    // 1) 성과 인상 (현재 직급 기준 compa 반영) — 기본급에 누적
+    const rate=getEffRate(BS.rates[rt]||0,gi,sal);
+    let ns=Math.round(sal*(1+rate/100));
+    // 2) 승진 처리
+    if(ac==='promo'&&gi<n-1){ ns=calcPromoSal(ns,gi+1,grades); gi++; }
+    // 3) 밴드 상/하한 클램프
+    const cMax=grades[gi].max, cMin=grades[gi].min;
+    const cappedMax=ns>cMax;
+    ns=Math.min(ns,cMax); ns=Math.max(ns,cMin);
+    sal=ns;
+    data.push({year:y+1,sal,base:sal,bonus:0,total:sal,gi,rating:rt,action:ac,cappedMax});
+  }
+  return data;
+}
+
+// ② 비누적식 연봉제(Zero-base) — 기본급은 성과 무관 base-up만, 성과는 당해 일회성 성과급(누적 안 됨)
+function simulateNonCum(p){
+  const grades=getGrades(); const n=grades.length;
+  let base=p.startSalary, gi=Math.min(p.startGrade,n-1);
+  const data=[{year:0,sal:base,base,bonus:0,total:base,gi,rating:'-',action:'-',cappedMax:false}];
+  for(let y=0;y<Math.min(p.yearsCount,p.years.length);y++){
+    const yr=p.years[y]; const rt=yr.rating||'B'; const ac=yr.action||'none';
+    // 1) 기본급 인상: 성과와 무관한 base-up(전 직원 동일). 다음 해는 다시 이 기본급에서 재평가
+    const upRate=getBaseUpRate(gi);
+    let nb=Math.round(base*(1+upRate/100));
+    // 2) 승진 시 기본급 처리
+    if(ac==='promo'&&gi<n-1){ nb=calcPromoSal(nb,gi+1,grades); gi++; }
+    // 3) 밴드 클램프(기본급)
+    const cMax=grades[gi].max, cMin=grades[gi].min;
+    const cappedMax=nb>cMax;
+    nb=Math.min(nb,cMax); nb=Math.max(nb,cMin);
+    base=nb;
+    // 4) 당해 성과급(기본급 대비 일회성, 누적 안 됨)
+    const bonusRate=BS.rates[rt]||0;
+    const bonus=Math.round(base*bonusRate/100);
+    const total=base+bonus;
+    data.push({year:y+1,sal:base,base,bonus,total,gi,rating:rt,action:ac,cappedMax});
+  }
+  return data;
+}
+
+// ③ 호봉제 — 근속에 따라 매년 자동 승급, 성과등급은 급여에 영향 없음(승진 시점만 반영)
+function simulateStep(p){
+  const grades=getGrades(); const n=grades.length;
+  let sal=p.startSalary, gi=Math.min(p.startGrade,n-1);
+  const data=[{year:0,sal,base:sal,bonus:0,total:sal,gi,rating:'-',action:'-',cappedMax:false}];
+  for(let y=0;y<Math.min(p.yearsCount,p.years.length);y++){
+    const yr=p.years[y]; const ac=yr.action||'none'; // rating 무시
+    // 1) 호봉 자동 승급: 매년 정해진 임금표대로 인상(성과 무관)
+    const stepRate=getStepRate(gi);
+    let ns=Math.round(sal*(1+stepRate/100));
+    // 2) 승진(직급 변경) 시 상위 직급 임금표로 이동
+    if(ac==='promo'&&gi<n-1){ ns=calcPromoSal(ns,gi+1,grades); gi++; }
+    // 3) 직급 최고 호봉(상한) 클램프
+    const cMax=grades[gi].max, cMin=grades[gi].min;
+    const cappedMax=ns>cMax;
+    ns=Math.min(ns,cMax); ns=Math.max(ns,cMin);
+    sal=ns;
+    data.push({year:y+1,sal,base:sal,bonus:0,total:sal,gi,rating:'호봉',action:ac,cappedMax});
+  }
+  return data;
+}
+
+// 동일 인원을 세 체계로 각각 시뮬레이션 (비교 오버레이용)
+function buildCompareSims(p){
+  const saved=BS.paySystem;
+  const out=['cumulative','noncumulative','step'].map(m=>{BS.paySystem=m;return simulate(p);});
+  BS.paySystem=saved;
+  return out;
+}
+
+// ============================================================
+// TAB1: 직급별 박스 차트 (Pay Band 설정 탭용)
+// ============================================================
+function drawBandSVG(wrapperId, grades){
+  const wrap=document.getElementById(wrapperId);
+  if(!wrap) return;
+  const W=wrap.offsetWidth||wrap.clientWidth||700;
+  const H=348;
+  const PAD={top:20,right:36,bottom:52,left:72};
+  const plotW=W-PAD.left-PAD.right;
+  const plotH=H-PAD.top-PAD.bottom;
+  const n=grades.length;
+  const useTime=!!BS.bandTimeScale;
+  const durations=Array.from({length:n},(_,i)=>Math.max(1,+(BS.promoDurations[i]||3)));
+  const totalDur=durations.reduce((a,b)=>a+b,0);
+
+  // 직급 균등 간격 vs 평균 승진 소요기간 비례 폭
+  function xStart(gi){
+    if(!useTime) return PAD.left + gi*(plotW/n);
+    return PAD.left + plotW*durations.slice(0,gi).reduce((a,b)=>a+b,0)/totalDur;
+  }
+  function xEnd(gi){
+    if(!useTime) return PAD.left + (gi+1)*(plotW/n);
+    return PAD.left + plotW*durations.slice(0,gi+1).reduce((a,b)=>a+b,0)/totalDur;
+  }
+  function xCenter(gi){ return (xStart(gi)+xEnd(gi))/2; }
+
+  const yMin=Math.min(...grades.map(g=>g.min))*0.95;
+  const yMax=Math.max(...grades.map(g=>g.max))*1.05;
+  function yOf(v){ return PAD.top + plotH*(1-(v-yMin)/(yMax-yMin)); }
+
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:${H}px">`;
+
+  // Y grid + labels
+  for(let i=0;i<=5;i++){
+    const v=yMin+(yMax-yMin)*i/5;
+    const y=yOf(v);
+    svg+=`<line x1="${PAD.left}" y1="${y.toFixed(1)}" x2="${W-PAD.right}" y2="${y.toFixed(1)}" stroke="#e8e7e3" stroke-width="1"/>`;
+    svg+=`<text x="${PAD.left-6}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="10" fill="#888">${fmt(Math.round(v))}만</text>`;
+  }
+
+  // duration-based boundary labels
+  if(useTime){
+    let acc=0;
+    for(let gi=0;gi<=n;gi++){
+      const x=gi===n ? PAD.left+plotW : xStart(gi);
+      svg+=`<line x1="${x.toFixed(1)}" y1="${PAD.top}" x2="${x.toFixed(1)}" y2="${H-PAD.bottom}" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>`;
+      svg+=`<text x="${x.toFixed(1)}" y="${(H-PAD.bottom+16).toFixed(1)}" text-anchor="middle" font-size="10" fill="#888">${acc}년</text>`;
+      if(gi<n) acc+=durations[gi];
+    }
+  }
+
+  // Per-grade time blocks / columns
+  let valLabels='';
+  grades.forEach((g,gi)=>{
+    const xs=xStart(gi), xe=xEnd(gi), cx=xCenter(gi);
+    const padX=Math.max(4,Math.min(14,(xe-xs)*0.08));
+    const boxX=xs+padX, boxW=Math.max(8,(xe-xs)-padX*2);
+    const yTop=yOf(g.max), yBot=yOf(g.min), bh=yBot-yTop;
+    const fill=useTime ? (gi%2===0?'rgba(55,138,221,0.12)':'rgba(55,138,221,0.18)') : 'rgba(55,138,221,0.16)';
+    svg+=`<rect x="${boxX.toFixed(1)}" y="${yTop.toFixed(1)}" width="${boxW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4"
+      fill="${fill}" stroke="rgba(24,95,165,0.45)" stroke-width="1.5"/>`;
+    svg+=`<line x1="${boxX.toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${(boxX+boxW).toFixed(1)}" y2="${yTop.toFixed(1)}" stroke="#aaa" stroke-width="1" stroke-dasharray="4,3"/>`;
+    svg+=`<line x1="${boxX.toFixed(1)}" y1="${yBot.toFixed(1)}" x2="${(boxX+boxW).toFixed(1)}" y2="${yBot.toFixed(1)}" stroke="#aaa" stroke-width="1" stroke-dasharray="4,3"/>`;
+    const ym=yOf(g.mid);
+    svg+=`<line x1="${boxX.toFixed(1)}" y1="${ym.toFixed(1)}" x2="${(boxX+boxW).toFixed(1)}" y2="${ym.toFixed(1)}" stroke="#E24B4A" stroke-width="2"/>`;
+    svg+=`<circle cx="${cx.toFixed(1)}" cy="${ym.toFixed(1)}" r="4" fill="#E24B4A" stroke="#fff" stroke-width="1.5"/>`;
+    const label=useTime?`${g.name} · ${durations[gi]}년`:g.name;
+    svg+=`<text x="${cx.toFixed(1)}" y="${(H-PAD.bottom+31).toFixed(1)}" text-anchor="middle" font-size="12" fill="#555">${label}</text>`;
+    if(boxW>50){
+      const lx=(boxX+boxW-5).toFixed(1);
+      valLabels+=`<text class="bandlbl" x="${lx}" y="${(yTop+10).toFixed(1)}" text-anchor="end" font-size="9" fill="#777">${fmt(g.max)}</text>`;
+      if(bh>30) valLabels+=`<text class="bandlbl" x="${lx}" y="${(ym+3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#E24B4A" font-weight="600">${fmt(g.mid)}</text>`;
+      valLabels+=`<text class="bandlbl" x="${lx}" y="${(yBot-3).toFixed(1)}" text-anchor="end" font-size="9" fill="#777">${fmt(g.min)}</text>`;
+    }
+  });
+
+  // Mid value connecting line
+  const midPts=grades.map((g,gi)=>`${xCenter(gi).toFixed(1)},${yOf(g.mid).toFixed(1)}`).join(' ');
+  svg+=`<polyline points="${midPts}" fill="none" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>`;
+
+  // 값 라벨을 마지막에 그려 박스선·중간선 위에 또렷하게 표시
+  svg+=valLabels;
+
+  // Axes
+  svg+=`<line x1="${PAD.left}" y1="${H-PAD.bottom}" x2="${W-PAD.right}" y2="${H-PAD.bottom}" stroke="#d3d1c7" stroke-width="1"/>`;
+  svg+=`<line x1="${PAD.left}" y1="${PAD.top}" x2="${PAD.left}" y2="${H-PAD.bottom}" stroke="#d3d1c7" stroke-width="1"/>`;
+  svg+=`<text x="${(PAD.left-52).toFixed(1)}" y="${(PAD.top+plotH/2).toFixed(1)}" text-anchor="middle" font-size="11" fill="#888" transform="rotate(-90,${PAD.left-52},${PAD.top+plotH/2})">연봉 (만원)</text>`;
+  svg+=`<text x="${(PAD.left+plotW/2).toFixed(1)}" y="${(H-4).toFixed(1)}" text-anchor="middle" font-size="11" fill="#888">${useTime?'누적 경력연수(평균 승진 소요기간 기준)':'직급'}</text>`;
+  svg+='</svg>';
+  wrap.innerHTML=svg;
+}
+
+// ============================================================
+// TAB2: 수평 띠 + 연차 기준 궤적 차트 (급여 궤적 탭용)
+// ============================================================
+function drawTrajSVG(wrapperId, grades, simsList, names){
+  const wrap=document.getElementById(wrapperId);
+  if(!wrap) return;
+  const W=wrap.offsetWidth||wrap.clientWidth||700;
+  const H=430;
+  const PAD={top:20,right:90,bottom:44,left:72};
+  const plotW=W-PAD.left-PAD.right;
+  const plotH=H-PAD.top-PAD.bottom;
+
+  // x축: 연차. 최대 연차 = 가장 긴 시뮬레이션
+  const maxYear=simsList.length>0 ? Math.max(...simsList.map(s=>s[s.length-1].year)) : 20;
+  const xMax=maxYear+1;
+  function xOf(yr){ return PAD.left + (yr/xMax)*plotW; }
+
+  // y축: 모든 밴드 min/max + 모든 궤적 값(총보상·기본급)
+  const allVals=[...grades.map(g=>g.min),...grades.map(g=>g.max)];
+  simsList.forEach(sim=>sim.forEach(d=>{allVals.push(d.total??d.sal); allVals.push(d.base??d.sal);}));
+  const rawMin=Math.min(...allVals), rawMax=Math.max(...allVals);
+  const yPad=(rawMax-rawMin)*0.07;
+  const yMin=rawMin-yPad, yMax=rawMax+yPad;
+  function yOf(v){ return PAD.top + plotH*(1-(v-yMin)/(yMax-yMin)); }
+
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:${H}px">`;
+
+  // ── 수평 띠: 각 직급의 min~max 를 전체 너비에 걸쳐 그림 ──
+  // alternating subtle background + band fill
+  const bandColors=[
+    'rgba(55,138,221,0.08)',
+    'rgba(55,138,221,0.14)',
+    'rgba(55,138,221,0.08)',
+    'rgba(55,138,221,0.14)',
+    'rgba(55,138,221,0.08)',
+    'rgba(55,138,221,0.14)',
+    'rgba(55,138,221,0.08)',
+  ];
+  const x1=PAD.left, x2=PAD.left+plotW;
+
+  grades.forEach((g,gi)=>{
+    const yTop=yOf(g.max), yBot=yOf(g.min), bh=yBot-yTop;
+    // band fill
+    svg+=`<rect x="${x1}" y="${yTop.toFixed(1)}" width="${plotW}" height="${bh.toFixed(1)}"
+      fill="${bandColors[gi]}" stroke="none"/>`;
+    // top & bottom band boundary lines
+    svg+=`<line x1="${x1}" y1="${yTop.toFixed(1)}" x2="${x2}" y2="${yTop.toFixed(1)}" stroke="rgba(24,95,165,0.30)" stroke-width="1" stroke-dasharray="4,4"/>`;
+    svg+=`<line x1="${x1}" y1="${yBot.toFixed(1)}" x2="${x2}" y2="${yBot.toFixed(1)}" stroke="rgba(24,95,165,0.30)" stroke-width="1" stroke-dasharray="4,4"/>`;
+    // mid line (faint red dashed across full width)
+    const ym=yOf(g.mid);
+    svg+=`<line x1="${x1}" y1="${ym.toFixed(1)}" x2="${x2}" y2="${ym.toFixed(1)}" stroke="#E24B4A" stroke-width="1" stroke-dasharray="6,5" opacity="0.35"/>`;
+    // grade label on right side
+    const labelY=((yTop+yBot)/2+4).toFixed(1);
+    svg+=`<text x="${(x2+6).toFixed(1)}" y="${labelY}" font-size="11" font-weight="500" fill="rgba(24,95,165,0.75)">${g.name}</text>`;
+    // mid value label
+    svg+=`<text x="${(x2+6).toFixed(1)}" y="${(ym+4).toFixed(1)}" font-size="9" fill="#E24B4A" opacity="0.7">${fmt(g.mid)}</text>`;
+  });
+
+  // Y grid lines + labels (draw after bands so they appear on top)
+  for(let i=0;i<=5;i++){
+    const v=yMin+(yMax-yMin)*i/5;
+    const y=yOf(v);
+    svg+=`<line x1="${PAD.left}" y1="${y.toFixed(1)}" x2="${x2}" y2="${y.toFixed(1)}" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>`;
+    svg+=`<text x="${PAD.left-6}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="10" fill="#888">${fmt(Math.round(v))}만</text>`;
+  }
+
+  // X grid (every year or every 2/5 years depending on range)
+  const xStep = xMax<=15 ? 1 : xMax<=25 ? 2 : 5;
+  for(let yr=0;yr<=xMax;yr+=xStep){
+    const x=xOf(yr);
+    svg+=`<line x1="${x.toFixed(1)}" y1="${PAD.top}" x2="${x.toFixed(1)}" y2="${H-PAD.bottom}" stroke="rgba(0,0,0,0.05)" stroke-width="1"/>`;
+    svg+=`<text x="${x.toFixed(1)}" y="${(H-PAD.bottom+14).toFixed(1)}" text-anchor="middle" font-size="10" fill="#888">${yr}년</text>`;
+  }
+
+  // ── 개인 급여 궤적 선 ──
+  simsList.forEach((sim,pi)=>{
+    const col=TCOLORS[pi%TCOLORS.length];
+    const hasBonus=sim.some(d=>(d.bonus||0)>0);
+
+    // 비누적식: 기본급 선(연하게 점선)
+    if(hasBonus){
+      const bpts=sim.map(d=>`${xOf(d.year).toFixed(1)},${yOf(d.base).toFixed(1)}`).join(' ');
+      svg+=`<polyline points="${bpts}" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="3,3" opacity="0.45"/>`;
+    }
+
+    // 총보상(또는 연봉) 선
+    const pts=sim.map(d=>`${xOf(d.year).toFixed(1)},${yOf(d.total??d.sal).toFixed(1)}`).join(' ');
+    svg+=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+
+    // dots
+    sim.forEach((d,di)=>{
+      const cx=xOf(d.year), cy=yOf(d.total??d.sal);
+      const isPromo=d.action==='promo';
+      const isCap=d.cappedMax;
+      if(isPromo){
+        // 승진: 위를 향한 삼각형
+        const ts=6;
+        svg+=`<polygon points="${cx.toFixed(1)},${(cy-ts).toFixed(1)} ${(cx-ts*0.87).toFixed(1)},${(cy+ts*0.5).toFixed(1)} ${(cx+ts*0.87).toFixed(1)},${(cy+ts*0.5).toFixed(1)}"
+          fill="${col}" stroke="#fff" stroke-width="1.5"/>`;
+      } else if(isCap){
+        // 상한 도달: 빨간 점
+        svg+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#E24B4A" stroke="#fff" stroke-width="1.5"/>`;
+      } else {
+        // 첫점과 5년 단위만 dot, 나머지는 작게
+        const r=(di===0||d.year%5===0)?3.5:2;
+        svg+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${col}" stroke="#fff" stroke-width="1.2"/>`;
+      }
+    });
+
+    // 끝점에 이름 레이블
+    const last=sim[sim.length-1];
+    const lx=(xOf(last.year)+7).toFixed(1);
+    const ly=(yOf(last.total??last.sal)+4).toFixed(1);
+    svg+=`<text x="${lx}" y="${ly}" font-size="11" font-weight="500" fill="${col}">${names[pi]}</text>`;
+  });
+
+  // Axes
+  svg+=`<line x1="${PAD.left}" y1="${H-PAD.bottom}" x2="${x2}" y2="${H-PAD.bottom}" stroke="#d3d1c7" stroke-width="1"/>`;
+  svg+=`<line x1="${PAD.left}" y1="${PAD.top}" x2="${PAD.left}" y2="${H-PAD.bottom}" stroke="#d3d1c7" stroke-width="1"/>`;
+  svg+=`<text x="${(PAD.left-52).toFixed(1)}" y="${(PAD.top+plotH/2).toFixed(1)}" text-anchor="middle" font-size="11" fill="#888" transform="rotate(-90,${PAD.left-52},${PAD.top+plotH/2})">연봉 (만원)</text>`;
+  svg+=`<text x="${(PAD.left+plotW/2).toFixed(1)}" y="${(H-3).toFixed(1)}" text-anchor="middle" font-size="11" fill="#888">연차 (년)</text>`;
+
+  svg+='</svg>';
+  wrap.innerHTML=svg;
+}
+// ============================================================
+function renderMidRiseInputs(){
+  const n=BS.numGrades; let h='<div class="grade-grid">';
+  for(let i=0;i<n-1;i++) h+=`<div class="grade-cell"><div class="g-label">G${i+1}→G${i+2}</div><input type="number" id="mr-${i}" min="1" max="100" value="${BS.midRises[i]||20}" onchange="BS.midRises[${i}]=Math.max(1,+this.value||20);updateBand()"><span class="unit">%</span></div>`;
+  h+='</div>';
+  document.getElementById('midrise-inputs').innerHTML=h;
+}
+
+function renderSpreadInputs(){
+  const n=BS.numGrades; let h='<div class="grade-grid">';
+  for(let i=0;i<n;i++) h+=`<div class="grade-cell"><div class="g-label">G${i+1}</div><input type="number" id="sp-${i}" min="5" max="100" value="${BS.spreads[i]||20}" onchange="BS.spreads[${i}]=Math.max(5,+this.value||20);updateBand()"><span class="unit">%</span></div>`;
+  h+='</div>';
+  document.getElementById('spread-inputs').innerHTML=h;
+}
+
+function renderPromoDurInputs(){
+  const n=BS.numGrades;
+  let h='<div class="grade-grid">';
+  for(let i=0;i<n;i++) h+=`<div class="grade-cell"><div class="g-label">G${i+1}</div><input type="number" id="pd-${i}" min="1" max="15" value="${BS.promoDurations[i]||3}" onchange="BS.promoDurations[${i}]=Math.max(1,+this.value||3);syncScheduledPromotions();updateBand();renderAllEditors();"><span class="unit">년</span></div>`;
+  h+='</div>';
+  document.getElementById('promo-dur-inputs').innerHTML=h;
+}
+
+function renderStepRateInputs(){
+  const n=BS.numGrades;
+  let h='<div class="grade-grid">';
+  for(let i=0;i<n;i++) h+=`<div class="grade-cell"><div class="g-label">G${i+1}</div><input type="number" id="st-${i}" min="0" max="15" step="0.5" value="${BS.stepRates[i]??BS.stepRate}" onchange="BS.stepRates[${i}]=Math.max(0,+this.value||0);updateBand()"><span class="unit">%</span></div>`;
+  h+='</div>';
+  const el=document.getElementById('steprate-inputs'); if(el) el.innerHTML=h;
+}
+
+// 기준 슬라이더 → 전 직급 호봉 인상률 일괄 적용
+function applyStepBase(v){
+  BS.stepRate=v;
+  const sv=document.getElementById('b-step-v'); if(sv) sv.textContent=(+v).toFixed(1)+'%';
+  for(let i=0;i<BS.numGrades;i++) BS.stepRates[i]=v;
+  renderStepRateInputs(); updateBand();
+}
+
+function curMRP(){return document.querySelector('[name=mr-p]:checked')?.value||'flat';}
+function curSPP(){return document.querySelector('[name=sp-p]:checked')?.value||'graduated';}
+
+function applyMRP(pat){
+  const n=BS.numGrades; const base=+document.getElementById('b-mrBase').value||25;
+  document.getElementById('b-mrBase-v').textContent=base+'%';
+  document.querySelectorAll('[name=mr-p]').forEach(r=>r.closest('.radio-opt').classList.toggle('selected',r.value===pat));
+  const el=document.querySelector(`[name=mr-p][value="${pat}"]`); if(el)el.checked=true;
+  for(let i=0;i<n-1;i++){
+    let v=base;
+    if(pat==='progressive') v=base*(0.6+0.8*(i/Math.max(n-2,1)));
+    else if(pat==='degressive') v=base*(1.4-0.8*(i/Math.max(n-2,1)));
+    BS.midRises[i]=Math.round(v);
+  }
+  renderMidRiseInputs(); updateBand();
+}
+
+function applySPP(pat){
+  const n=BS.numGrades;
+  const lo=+document.getElementById('b-spLow').value||20;
+  const hi=+document.getElementById('b-spHigh').value||40;
+  document.getElementById('b-spLow-v').textContent=lo+'%';
+  document.getElementById('b-spHigh-v').textContent=hi+'%';
+  document.getElementById('b-spHigh-row').style.display=pat==='graduated'?'flex':'none';
+  document.querySelectorAll('[name=sp-p]').forEach(r=>r.closest('.radio-opt').classList.toggle('selected',r.value===pat));
+  const el=document.querySelector(`[name=sp-p][value="${pat}"]`); if(el)el.checked=true;
+  for(let i=0;i<n;i++){
+    if(pat==='broadband') BS.spreads[i]=60;
+    else if(pat==='flat') BS.spreads[i]=lo;
+    else BS.spreads[i]=Math.round(lo+(hi-lo)*(i/Math.max(n-1,1)));
+  }
+  renderSpreadInputs(); updateBand();
+}
+
+function selectPromoMode(mode){
+  BS.promoMode=mode;
+  document.querySelectorAll('[name=promo-mode]').forEach(r=>r.closest('.radio-opt').classList.toggle('selected',r.value===mode));
+  const el=document.querySelector(`[name=promo-mode][value="${mode}"]`); if(el)el.checked=true;
+  document.getElementById('promo-bonus-row').style.display=mode==='bonus'?'flex':'none';
+  updateBand();
+}
+
+function onNumGradesChange(){
+  BS.numGrades=+document.getElementById('b-numGrades').value;
+  while(BS.midRises.length<BS.numGrades) BS.midRises.push(BS.midRises[BS.midRises.length-1]||25);
+  while(BS.spreads.length<BS.numGrades) BS.spreads.push(BS.spreads[BS.spreads.length-1]||30);
+  while(BS.promoDurations.length<BS.numGrades) BS.promoDurations.push(BS.promoDurations[BS.promoDurations.length-1]||4);
+  while(BS.stepRates.length<BS.numGrades) BS.stepRates.push(BS.stepRates[BS.stepRates.length-1]||3);
+  syncScheduledPromotions();
+  renderMidRiseInputs(); renderSpreadInputs(); renderPromoDurInputs(); renderStepRateInputs(); syncGradeSelector(); updateBand(); renderAllEditors();
+}
+
+function syncGradeSelector(){ /* dynamic editors — no static selector */ }
+
+function updateBand(){
+  BS.numGrades=+document.getElementById('b-numGrades').value;
+  BS.baseMid=+document.getElementById('b-base').value;
+  const brEl=document.getElementById('b-baseRef');
+  if(brEl){ BS.baseRef=brEl.value; }
+  const lbl=document.getElementById('b-base-label');
+  if(lbl) lbl.textContent=BS.baseRef==='min'?'G1 Min (만원)':'G1 Mid (만원)';
+  BS.payzone=document.getElementById('b-payzone').checked;
+  BS.bandTimeScale=document.getElementById('b-timeScale')?.checked ?? true;
+  BS.pzFactor=+document.getElementById('b-pzF').value;
+  BS.compaZone=document.getElementById('b-compazone').checked;
+  BS.czFactor=+document.getElementById('b-czF').value;
+  ['S','A','B','C','D'].forEach(r=>BS.rates[r]=+document.getElementById(`b-${r}`).value);
+  BS.promoBonus=+document.getElementById('b-promo').value;
+  const epEl=document.getElementById('b-entryPos');
+  if(epEl) BS.entryPos=epEl.value;
+
+  document.getElementById('b-base-v').textContent=fmt(BS.baseMid)+'만';
+  document.getElementById('b-pzF-v').textContent=BS.pzFactor+'%p';
+  document.getElementById('b-czF-v').textContent=BS.czFactor.toFixed(1)+'%p';
+  ['S','A','B','C','D'].forEach(r=>document.getElementById(`b-${r}-v`).textContent=BS.rates[r]+'%');
+  document.getElementById('pz-row').style.display=BS.payzone?'flex':'none';
+  document.getElementById('cz-row').style.display=BS.compaZone?'flex':'none';
+  const xl=document.getElementById('band-xmode-label');
+  if(xl) xl.textContent=BS.bandTimeScale?'x축 = 평균 승진 소요기간':'x축 = 직급 균등 간격';
+
+  const grades=getGrades();
+  applyModeUI();
+  // 호봉제는 성과 매트릭스가 무의미 → 숨김
+  const stepMode=BS.paySystem==='step';
+  const rmBox=document.getElementById('rate-matrix-box'); if(rmBox) rmBox.style.display=stepMode?'none':'block';
+  drawBandSVG('band-svg-wrap-1', grades);
+  if(!stepMode){ renderRateMatrix(grades); renderCompaRateMatrix(grades); }
+  else { const cb=document.getElementById('compa-matrix-box'); if(cb) cb.style.display='none'; }
+  renderOverlapTable(grades);
+  renderBandSummary(grades);
+  updateTrajectoryCharts();
+  syncHash();
+}
+
+function renderCompaRateMatrix(grades){
+  const box=document.getElementById('compa-matrix-box');
+  if(box) box.style.display=BS.compaZone?'block':'none';
+  const tbl=document.getElementById('compa-rate-matrix');
+  if(!tbl) return;
+
+  const rC={S:'#185FA5',A:'#3B6D11',B:'#854F0B',C:'#993556',D:'#A32D2D'};
+  const zones=[
+    {label:'cr < 80%',  desc:'밴드 최하단', cr:75},
+    {label:'80~90%',    desc:'하단권',       cr:85},
+    {label:'90~100%',   desc:'중간값 이하',  cr:95},
+    {label:'100~110%',  desc:'중간값 근처',  cr:105},
+    {label:'110~120%',  desc:'중간값 초과',  cr:115},
+    {label:'cr ≥ 120%', desc:'상단 접근',    cr:125},
+  ];
+
+  // 헤더: 성과등급
+  tbl.querySelector('thead').innerHTML=
+    '<tr><th>Compa-ratio</th><th style="color:#888;font-weight:400">위치</th>'+
+    RATINGS.map(r=>`<th style="color:${rC[r]}">${r}</th>`).join('')+'</tr>';
+
+  // G1 기준 (gi=0) 으로 계산
+  const gi=0;
+  const grade=grades[0];
+  tbl.querySelector('tbody').innerHTML=zones.map((z,zi)=>{
+    const gradeFactor=getGradeRateFactor(gi);
+    const isBase=(zi===3);
+    const rowStyle=isBase?'background:#f5f5f3;font-weight:500':'';
+
+    const cells=RATINGS.map(r=>{
+      const base=BS.rates[r];
+      const fakeSal=z.cr*grade.mid/100;
+      const adj=getCompaZoneAdj(fakeSal,grade);
+      const gradeFactor=getGradeRateFactor(gi);
+      const eff=+Math.max(0, base*gradeFactor + adj).toFixed(1);
+      const base0=+Math.max(0,base*gradeFactor).toFixed(1);
+      const diff=+(eff-base0).toFixed(1);
+      const diffStr=diff>0?`<span style="color:#1D9E75;font-size:10px"> +${diff}%p</span>`:
+                    diff<0?`<span style="color:#E24B4A;font-size:10px"> ${diff}%p</span>`:
+                    `<span style="color:#aaa;font-size:10px"> —</span>`;
+      const badgeCls=eff>=BS.rates.S*0.8?'badge-S':eff>=BS.rates.B?'badge-A':eff>0?'badge-B':'badge-D';
+      return `<td><span class="badge ${badgeCls}">${eff}%</span>${diffStr}</td>`;
+    }).join('');
+
+    return `<tr style="${rowStyle}">
+      <td><strong>${z.label}</strong></td>
+      <td style="color:#888;font-size:11px">${z.desc}${isBase?' ← 기준':''}</td>
+      ${cells}
+    </tr>`;
+  }).join('');
+}
+
+function renderRateMatrix(grades){
+  const rC={S:'#185FA5',A:'#3B6D11',B:'#854F0B',C:'#993556',D:'#A32D2D'};
+  const tbl=document.getElementById('rate-matrix');
+  tbl.querySelector('thead').innerHTML='<tr><th>직급</th>'+RATINGS.map(r=>`<th style="color:${rC[r]}">${r}</th>`).join('')+'</tr>';
+  tbl.querySelector('tbody').innerHTML=grades.map((g,gi)=>`<tr><td><strong>${g.name}</strong></td>${RATINGS.map(r=>{const v=getEffRate(BS.rates[r],gi);const c=v>=BS.rates.S*0.7?'badge-S':v>=BS.rates.B?'badge-A':v>0?'badge-B':'badge-D';return `<td><span class="badge ${c}">${v}%</span></td>`;}).join('')}</tr>`).join('');
+}
+
+function renderOverlapTable(grades){
+  document.getElementById('overlap-tbody').innerHTML=grades.map((g,i)=>{
+    let mrT='-',ovT='-';
+    if(i>0) mrT=((g.mid-grades[i-1].mid)/grades[i-1].mid*100).toFixed(1)+'%';
+    if(i<grades.length-1){
+      const nxt=grades[i+1]; const ov=(g.max-nxt.min)/(nxt.max-nxt.min)*100;
+      const c=ov>50?'badge-D':ov>30?'badge-warn':ov>0?'badge-A':'badge-info';
+      ovT=`<span class="badge ${c}">${ov.toFixed(1)}%</span>`;
+    }
+    return `<tr><td><strong>${g.name}</strong></td><td>${fmt(g.min)}만</td><td>${fmt(g.mid)}만</td><td>${fmt(g.max)}만</td><td><span class="badge badge-info">${g.spread}%</span></td><td>${mrT}</td><td>${ovT}</td></tr>`;
+  }).join('');
+}
+
+function renderBandSummary(grades){
+  const n=grades.length;
+  const ratio=(grades[n-1].mid/grades[0].mid).toFixed(1);
+  const avgSp=(grades.reduce((a,g)=>a+g.spread,0)/n).toFixed(0);
+  document.getElementById('band-metrics').innerHTML=`
+    <div class="metric"><div class="lbl">직급 수</div><div class="num">${n}개</div></div>
+    <div class="metric"><div class="lbl">G1 중간값</div><div class="num">${fmt(grades[0].mid)}만</div></div>
+    <div class="metric"><div class="lbl">G${n} 중간값</div><div class="num">${fmt(grades[n-1].mid)}만</div></div>
+    <div class="metric"><div class="lbl">배율</div><div class="num">${ratio}배</div></div>
+    <div class="metric"><div class="lbl">평균 범위폭</div><div class="num">${avgSp}%</div></div>`;
+  document.getElementById('band-insight').textContent=`💡 최상/최하 배율 ${ratio}배 | 평균 범위폭 ${avgSp}% | ${BS.payzone?`직급별 감쇠(직급당 ${BS.pzFactor}%p)`:'직급 감쇠 없음'} · ${BS.compaZone?`Compa-ratio Pay Zone(강도 ${BS.czFactor}%)`:'Compa-ratio 조정 없음'} | 승진→${{bonus:'승진가산형','keep-or-min':'하한 보정형','min-entry':'하단 고정형'}[BS.promoMode]}`;
+  document.getElementById('band-pros-cons').innerHTML=`<div class="pros-cons">
+    <div class="pros"><h4>현재 설계 장점</h4><ul>
+      <li>직급별 개별 설정 → 정교한 차등화</li>
+      <li>${BS.payzone?'직급별 감쇠: 고직급 인건비 상승 통제':'직급 감쇠 없음: 운영 단순'}</li>
+      <li>${{bonus:'승진 동기부여 강화','keep-or-min':'인건비 통제와 안정감 유지','min-entry':'승진 시 인건비 통제 극대화, 밴드 내 성장 여지 최대 확보'}[BS.promoMode]}</li>
+    </ul></div>
+    <div class="cons"><h4>유의사항</h4><ul>
+      <li>직급별 설정 복잡 → 직원 설명 필요</li>
+      <li>${BS.compaZone?'Compa-ratio 상위권자의 인상률 둔화 설명 필요':'밴드 내 위치별 인상률 조정 부재'}</li>
+      <li>${{bonus:'승진 남발 시 인건비 급증','keep-or-min':'승진의 금전적 체감이 약할 수 있음','min-entry':'승진 후 초기 급여가 낮아 보일 수 있어 동기부여 저하 가능'}[BS.promoMode]}</li>
+    </ul></div>
+  </div>`;
+}
+
+
+function drawPersonBandSVG(wrapperId, grades, sim, name, color){
+  const wrap=document.getElementById(wrapperId);
+  if(!wrap) return;
+  if(!sim || sim.length===0){wrap.innerHTML='';return;}
+  const W=wrap.offsetWidth||wrap.clientWidth||520;
+  const H=330;
+  const PAD={top:24,right:54,bottom:46,left:68};
+  const plotW=W-PAD.left-PAD.right;
+  const plotH=H-PAD.top-PAD.bottom;
+  const n=grades.length;
+  const step=plotW/n;
+  const boxW=step*0.70;
+  function gradeCenter(gi){return PAD.left+gi*step+step/2;}
+
+  const vals=[...grades.map(g=>g.min),...grades.map(g=>g.max),...sim.map(d=>d.sal)];
+  const rawMin=Math.min(...vals), rawMax=Math.max(...vals);
+  const yPad=(rawMax-rawMin)*0.08 || 100;
+  const yMin=rawMin-yPad, yMax=rawMax+yPad;
+  function yOf(v){return PAD.top+plotH*(1-(v-yMin)/(yMax-yMin));}
+
+  // 같은 직급 안에서 여러 연차가 겹치지 않도록, 직급 박스 내부에서 시간 순서대로 좌우 배치
+  const byGrade={};
+  sim.forEach((d,idx)=>{
+    if(!byGrade[d.gi]) byGrade[d.gi]=[];
+    byGrade[d.gi].push(idx);
+  });
+  const pointX={};
+  Object.keys(byGrade).forEach(k=>{
+    const arr=byGrade[k];
+    const gi=+k;
+    const left=gradeCenter(gi)-boxW/2;
+    arr.forEach((simIdx,j)=>{
+      const denom=Math.max(arr.length,1);
+      pointX[simIdx]=left+boxW*((j+0.5)/denom);
+    });
+  });
+
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:${H}px">`;
+
+  // Y grid + labels
+  for(let i=0;i<=5;i++){
+    const v=yMin+(yMax-yMin)*i/5;
+    const y=yOf(v);
+    svg+=`<line x1="${PAD.left}" y1="${y.toFixed(1)}" x2="${(PAD.left+plotW).toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(0,0,0,0.06)" stroke-width="1"/>`;
+    svg+=`<text x="${PAD.left-6}" y="${(y+4).toFixed(1)}" text-anchor="end" font-size="10" fill="#888">${fmt(Math.round(v))}만</text>`;
+  }
+
+  // 직급별 Pay Band 박스
+  grades.forEach((g,gi)=>{
+    const cx=gradeCenter(gi);
+    const yTop=yOf(g.max), yBot=yOf(g.min), bh=yBot-yTop;
+    const x= cx-boxW/2;
+    svg+=`<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${boxW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5"
+      fill="rgba(55,138,221,0.12)" stroke="rgba(24,95,165,0.35)" stroke-width="1.2"/>`;
+    svg+=`<line x1="${x.toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${(x+boxW).toFixed(1)}" y2="${yTop.toFixed(1)}" stroke="rgba(24,95,165,0.38)" stroke-width="1" stroke-dasharray="4,3"/>`;
+    svg+=`<line x1="${x.toFixed(1)}" y1="${yBot.toFixed(1)}" x2="${(x+boxW).toFixed(1)}" y2="${yBot.toFixed(1)}" stroke="rgba(24,95,165,0.38)" stroke-width="1" stroke-dasharray="4,3"/>`;
+    const ym=yOf(g.mid);
+    svg+=`<line x1="${x.toFixed(1)}" y1="${ym.toFixed(1)}" x2="${(x+boxW).toFixed(1)}" y2="${ym.toFixed(1)}" stroke="#E24B4A" stroke-width="1.6" opacity="0.65"/>`;
+    svg+=`<text x="${cx.toFixed(1)}" y="${(H-PAD.bottom+16).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="500" fill="#555">G${gi+1}</text>`;
+    svg+=`<text x="${cx.toFixed(1)}" y="${(H-PAD.bottom+30).toFixed(1)}" text-anchor="middle" font-size="9" fill="#888">${fmt(g.min)}~${fmt(g.max)}</text>`;
+  });
+
+  // 시간 순서 급여 궤적: x축은 직급, 동일 직급 내에서는 연차 순서대로 박스 안에서 이동
+  const pts=sim.map((d,idx)=>`${pointX[idx].toFixed(1)},${yOf(d.sal).toFixed(1)}`).join(' ');
+  svg+=`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+  sim.forEach((d,idx)=>{
+    const cx=pointX[idx], cy=yOf(d.sal);
+    const isPromo=d.action==='promo';
+    const isCap=d.cappedMax;
+    if(isPromo){
+      const ts=6;
+      svg+=`<polygon points="${cx.toFixed(1)},${(cy-ts).toFixed(1)} ${(cx-ts*0.87).toFixed(1)},${(cy+ts*0.5).toFixed(1)} ${(cx+ts*0.87).toFixed(1)},${(cy+ts*0.5).toFixed(1)}" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+    } else if(isCap){
+      svg+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#E24B4A" stroke="#fff" stroke-width="1.5"/>`;
+    } else {
+      const r=(idx===0||d.year%5===0||idx===sim.length-1)?3.8:2.2;
+      svg+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}" stroke="#fff" stroke-width="1.2"/>`;
+    }
+    // 핵심 연차만 라벨 표시해 혼잡을 줄임
+    if(idx===0 || d.year%5===0 || idx===sim.length-1 || isPromo){
+      const label = `${d.year}년`;
+      svg+=`<text x="${cx.toFixed(1)}" y="${(cy-9).toFixed(1)}" text-anchor="middle" font-size="9" fill="${color}" font-weight="500">${label}</text>`;
+    }
+  });
+
+  const last=sim[sim.length-1];
+  const lastIdx=sim.length-1;
+  svg+=`<text x="${Math.min(pointX[lastIdx]+8,W-PAD.right).toFixed(1)}" y="${(yOf(last.sal)+4).toFixed(1)}" font-size="11" font-weight="600" fill="${color}">${fmt(last.sal)}만</text>`;
+
+  // axes
+  svg+=`<line x1="${PAD.left}" y1="${H-PAD.bottom}" x2="${(PAD.left+plotW).toFixed(1)}" y2="${H-PAD.bottom}" stroke="#d3d1c7" stroke-width="1"/>`;
+  svg+=`<line x1="${PAD.left}" y1="${PAD.top}" x2="${PAD.left}" y2="${H-PAD.bottom}" stroke="#d3d1c7" stroke-width="1"/>`;
+  svg+=`<text x="${(PAD.left-50).toFixed(1)}" y="${(PAD.top+plotH/2).toFixed(1)}" text-anchor="middle" font-size="11" fill="#888" transform="rotate(-90,${PAD.left-50},${PAD.top+plotH/2})">연봉 (만원)</text>`;
+  svg+=`<text x="${(PAD.left+plotW/2).toFixed(1)}" y="${(H-3).toFixed(1)}" text-anchor="middle" font-size="11" fill="#888">직급 Pay Band</text>`;
+  svg+='</svg>';
+  wrap.innerHTML=svg;
+}
+
+function renderPositionAnalysis(){
+  const grades=getGrades();
+  const sims=persons.map(p=>simulate(p));
+  const names=persons.map(p=>p.name);
+  const met=document.getElementById('position-metrics');
+  const grid=document.getElementById('person-band-grid');
+  if(!met || !grid) return;
+  if(persons.length===0){
+    met.innerHTML=''; grid.innerHTML='';
+    ['promo-shift-tbody','position-insight','person-band-legend-row'].forEach(id=>{const el=document.getElementById(id); if(el) el.innerHTML='';});
+    return;
+  }
+
+  let mhtml='';
+  sims.forEach((sim,i)=>{
+    const p=persons[i]; const final=sim[sim.length-1]; const col=TCOLORS[i%TCOLORS.length];
+    const growth=((final.sal-p.startSalary)/p.startSalary*100).toFixed(1);
+    const caps=sim.filter(d=>d.cappedMax).length;
+    mhtml+=`<div class="metric" style="border-top:3px solid ${col}"><div class="lbl" style="color:${col}">${names[i]}</div><div class="num">${fmt(final.sal)}만</div><div style="font-size:11px;color:#888">G${p.startGrade+1}→G${final.gi+1} · +${growth}% · 상한 ${caps}회</div></div>`;
+  });
+  met.innerHTML=mhtml;
+
+  const legend=document.getElementById('person-band-legend-row');
+  if(legend) legend.innerHTML=`<span class="leg-item"><span class="leg-swatch" style="background:rgba(55,138,221,0.14);border:1px dashed rgba(24,95,165,0.30)"></span>Pay Band 범위</span><span class="leg-item"><span style="width:20px;height:2px;background:#E24B4A;display:inline-block;opacity:.65"></span>중간값</span><span class="leg-item">▲=승진</span><span class="leg-item"><span style="width:10px;height:10px;border-radius:50%;background:#E24B4A;display:inline-block"></span>상한 도달</span>`;
+
+  grid.innerHTML='';
+  sims.forEach((sim,i)=>{
+    const final=sim[sim.length-1]; const col=TCOLORS[i%TCOLORS.length];
+    const id=`person-band-svg-${i}`;
+    const promoCount=sim.filter(d=>d.action==='promo').length;
+    const card=document.createElement('div');
+    card.className='chart-box';
+    card.style.cssText=`margin-bottom:0;border-top:3px solid ${col}`;
+    card.innerHTML=`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px"><div><div style="font-size:13px;font-weight:600;color:${col}">${names[i]}</div><div style="font-size:11px;color:#888">최종 G${final.gi+1} · ${fmt(final.sal)}만 · 승진 ${promoCount}회</div></div><span class="badge badge-info">직급 x축 Pay Band 그래프</span></div><div class="band-svg-wrap" id="${id}"></div>`;
+    grid.appendChild(card);
+    requestAnimationFrame(()=>drawPersonBandSVG(id,grades,sim,names[i],col));
+  });
+
+  const rows=[];
+  sims.forEach((sim,pi)=>{
+    for(let i=1;i<sim.length;i++){
+      if(sim[i].action==='promo' && sim[i].gi>sim[i-1].gi){
+        const before=sim[i-1], after=sim[i];
+        const bg=grades[before.gi], ag=grades[after.gi];
+        const beforePos=getBandPosition(before.sal,bg), afterPos=getBandPosition(after.sal,ag);
+        let note='승진 후 새 Pay Band로 재진입';
+        if(afterPos<50) note='급여는 상승했지만 새 Band에서는 하위권에서 시작';
+        else if(afterPos>=85) note='승진 후에도 새 Band 상위권에 위치';
+        rows.push(`<tr><td><strong>${names[pi]}</strong></td><td>${after.year}년 차</td><td>G${before.gi+1} → G${after.gi+1}</td><td>${fmt(before.sal)}만 <span style="color:#888">(${beforePos.toFixed(0)}%)</span></td><td>${fmt(after.sal)}만 <span style="color:#888">(${afterPos.toFixed(0)}%)</span></td><td>${note}</td></tr>`);
+      }
+    }
+  });
+  const tbody=document.getElementById('promo-shift-tbody');
+  if(tbody) tbody.innerHTML=rows.length?rows.join(''):'<tr><td colspan="6" style="color:#888;text-align:center">승진 이벤트가 없습니다. ② 급여 궤적 설계 탭에서 승진 시점을 추가해 보세요.</td></tr>';
+
+  const finalSals=sims.map(sim=>sim[sim.length-1].sal);
+  const maxSal=Math.max(...finalSals), minSal=Math.min(...finalSals);
+  const high=names[finalSals.indexOf(maxSal)], low=names[finalSals.indexOf(minSal)];
+  const ins=document.getElementById('position-insight');
+  if(ins) ins.textContent=`💡 이 탭은 각 직원의 급여 이동을 x축=직급인 Pay Band 그래프 위에 표시합니다. 같은 직급 안에서 몇 년에 걸쳐 밴드 안을 이동하다가, 승진 시 다음 직급 밴드로 넘어가는 과정을 볼 수 있습니다. 최종 급여는 ${high}가 ${fmt(maxSal)}만으로 가장 높고, ${low}가 ${fmt(minSal)}만으로 가장 낮습니다.`;
+}
+
+// ---- Trajectory ----
+function updateTrajectoryCharts(){
+  if(persons.length===0){
+    const ew=document.getElementById('band-svg-wrap-2'); if(ew) ew.innerHTML='';
+    document.getElementById('traj-metrics').innerHTML='';
+    document.getElementById('traj-insight').style.display='none';
+    document.getElementById('traj-warn').style.display='none';
+    document.getElementById('traj-pros-cons').innerHTML='';
+    const cbx=document.getElementById('compare-box'); if(cbx) cbx.style.display='none';
+    renderPositionAnalysis();
+    syncHash();
+    return;
+  }
+  const m=BS.paySystem;
+  const grades=getGrades();
+  const allSims=persons.map(p=>simulate(p));
+  const names=persons.map(p=>p.name);
+
+  // SVG overlay
+  drawTrajSVG('band-svg-wrap-2', grades, allSims, names);
+
+  // update legend
+  let lgHtml=`<span class="leg-item"><span class="leg-swatch" style="background:rgba(55,138,221,0.18);border:1.5px solid rgba(24,95,165,0.45)"></span>밴드 범위</span>
+    <span class="leg-item"><span style="width:18px;height:2px;background:#E24B4A;display:inline-block;border-radius:1px"></span>중간값</span>`;
+  persons.forEach((p,i)=>lgHtml+=`<span class="leg-item"><span class="leg-swatch" style="background:${TCOLORS[i%TCOLORS.length]}"></span>${p.name}</span>`);
+  lgHtml+=`<span class="leg-item" style="color:#888;font-size:10px">▲=승진</span>`;
+  if(m==='noncumulative') lgHtml+=`<span class="leg-item" style="color:#888;font-size:10px">실선=총보상 · 점선=기본급</span>`;
+  if(m==='step') lgHtml+=`<span class="leg-item" style="color:#888;font-size:10px">호봉제: 성과 무관·근속 자동승급</span>`;
+  document.getElementById('traj-legend-row').innerHTML=lgHtml;
+
+  // summary metrics — all persons (총보상 기준)
+  const metricsEl=document.getElementById('traj-metrics');
+  let mhtml='';
+  allSims.forEach((sim,i)=>{
+    const p=persons[i]; const final=sim[sim.length-1];
+    const finalVal=final.total??final.sal;
+    const growth=((finalVal-p.startSalary)/p.startSalary*100).toFixed(1);
+    const col=TCOLORS[i%TCOLORS.length];
+    let sub;
+    if(m==='noncumulative'){
+      sub=`<div style="font-size:11px;color:#888">총보상 +${growth}% | G${p.startGrade+1}→G${final.gi+1}</div>
+        <div style="font-size:10px;color:#888">기본급 ${fmt(final.base)}만 · 성과급 ${fmt(final.bonus)}만</div>`;
+    } else if(m==='step'){
+      sub=`<div style="font-size:11px;color:#888">+${growth}% | G${p.startGrade+1}→G${final.gi+1}</div>
+        <div style="font-size:10px;color:#888">근속 자동승급 · 성과 미반영</div>`;
+    } else {
+      sub=`<div style="font-size:11px;color:#888">+${growth}% | G${p.startGrade+1}→G${final.gi+1}</div>
+        <div style="font-size:10px;color:#888">CR ${getCompaRatio(finalVal,grades[final.gi]).toFixed(0)}% · ${getBandPositionLabel(finalVal,grades[final.gi])}</div>`;
+    }
+    mhtml+=`<div class="metric" style="border-top:3px solid ${col}">
+      <div class="lbl" style="color:${col}">${p.name}</div>
+      <div class="num">${fmt(finalVal)}만</div>${sub}
+    </div>`;
+  });
+  metricsEl.innerHTML=mhtml;
+
+  // warn: any person hitting cap?
+  const anyCapH=allSims.some(sim=>sim.some(d=>d.cappedMax));
+  const wEl=document.getElementById('traj-warn');
+  if(anyCapH){wEl.style.display='block';wEl.textContent='⚠ 일부 인원이 밴드 상한(최고 호봉)에 도달했습니다. 승진 기회 확대 또는 Broad Band 도입을 검토하세요.';}
+  else wEl.style.display='none';
+
+  // insight — 모드별
+  const finalGaps=allSims.map(s=>(s[s.length-1].total??s[s.length-1].sal));
+  const gap=finalGaps.length>1?Math.max(...finalGaps)-Math.min(...finalGaps):0;
+  const insEl=document.getElementById('traj-insight');
+  insEl.style.display=persons.length>1?'block':'none';
+  if(persons.length>1){
+    const why={
+      cumulative:'성과 인상률이 매년 기본급에 복리로 누적된 결과입니다. 시간이 지날수록 격차가 가속됩니다.',
+      noncumulative:'기본급은 성과 무관 base-up만 적용되고 성과급은 누적되지 않으므로, 격차는 대체로 일정하게 유지됩니다.',
+      step:'근속에 따른 자동 승급만 반영되어, 성과등급이 달라도 동일 조건이면 급여가 같습니다.'
+    }[m];
+    insEl.textContent=`💡 최고/최저 최종 ${m==='cumulative'?'연봉':'총보상'} 격차: ${fmt(gap)}만원. ${why}`;
+  }
+  document.getElementById('traj-pros-cons').innerHTML='';
+
+  // 비교 대상 선택지 채우기
+  const cmpSel=document.getElementById('t-cmpPerson');
+  const cmpRow=document.getElementById('cmp-person-row');
+  if(cmpSel){
+    const prev=cmpSel.value;
+    cmpSel.innerHTML=persons.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('');
+    if(prev!=='' && +prev<persons.length) cmpSel.value=prev;
+  }
+  if(cmpRow) cmpRow.style.display=BS.showCompare?'grid':'none';
+
+  // 세 체계 비교 오버레이
+  renderCompare(grades);
+
+  renderPositionAnalysis();
+  syncHash();
+}
+
+// 동일 인원을 세 체계로 비교 렌더링
+function renderCompare(grades){
+  const box=document.getElementById('compare-box');
+  if(!box) return;
+  if(!BS.showCompare || persons.length===0){ box.style.display='none'; return; }
+  box.style.display='block';
+  const sel=document.getElementById('t-cmpPerson');
+  let pi=sel?+sel.value:0; if(isNaN(pi)||pi>=persons.length) pi=0;
+  const p=persons[pi];
+  document.getElementById('cmp-name').textContent=p.name;
+  const sims=buildCompareSims(p);
+  drawTrajSVG('compare-wrap', grades, sims, ['누적식','비누적식','호봉제']);
+  const fin=sims.map(s=>(s[s.length-1].total??s[s.length-1].sal));
+  const [c,nc,st]=fin;
+  const ins=document.getElementById('compare-insight');
+  if(ins) ins.textContent=`💡 ${p.name}의 ${p.yearsCount}년 후 최종 보상 — 누적식 ${fmt(c)}만 · 비누적식 ${fmt(nc)}만 · 호봉제 ${fmt(st)}만. 동일한 성과·승진 조건에서도 임금체계에 따라 결과가 크게 달라집니다.`;
+}
+
+function ensurePersonYears(p){
+  if(!p.years) p.years=[];
+  while(p.years.length<p.yearsCount) p.years.push({rating:'B',action:'none'});
+  if(p.years.length>p.yearsCount) p.years=p.years.slice(0,p.yearsCount);
+}
+
+function applyScheduledPromotions(p){
+  ensurePersonYears(p);
+  let gi=Math.min(p.startGrade,BS.numGrades-1);
+  let tenure=0;
+  for(let i=0;i<p.yearsCount;i++){
+    tenure++;
+    p.years[i].action='none';
+    const dur=Math.max(1,+(BS.promoDurations[gi]||3));
+    if(gi<BS.numGrades-1 && tenure>=dur){
+      p.years[i].action='promo';
+      gi++;
+      tenure=0;
+    }
+  }
+}
+
+function syncScheduledPromotions(){
+  persons.forEach(p=>applyScheduledPromotions(p));
+}
+
+function addPerson(){
+  const el=document.getElementById('new-name');
+  const name=el.value.trim()||'직원'+(persons.length+1);
+  const g=getGrades();
+  const grade=g[0];
+  const initSal=BS.baseRef==='min'?grade.min:grade.mid;
+  const p={name,startGrade:0,startSalary:initSal,yearsCount:15,years:Array.from({length:15},()=>({rating:'B',action:'none'}))};
+  applyScheduledPromotions(p);
+  persons.push(p);
+  el.value='';
+  renderAllEditors(); updateTrajectoryCharts();
+}
+
+function selectPerson(idx){activeIdx=idx;renderAllEditors();updateTrajectoryCharts();}
+
+function deletePerson(idx){
+  persons.splice(idx,1);
+  if(activeIdx>=persons.length) activeIdx=Math.max(0,persons.length-1);
+  renderAllEditors(); updateTrajectoryCharts();
+}
+
+// 모든 직원 편집 카드를 나란히 렌더링
+function renderAllEditors(){
+  const container=document.getElementById('all-editors');
+  if(!container) return;
+  container.innerHTML='';
+  persons.forEach((p,pi)=>{
+    const sim=simulate(p); const final=sim[sim.length-1];
+    const sN=p.years.slice(0,p.yearsCount).filter(y=>y.rating==='S').length;
+    const cN=p.years.slice(0,p.yearsCount).filter(y=>y.rating==='C').length;
+    const pN=p.years.slice(0,p.yearsCount).filter(y=>y.action==='promo').length;
+    const col=TCOLORS[pi%TCOLORS.length];
+    const n=BS.numGrades;
+
+    const card=document.createElement('div');
+    card.className='card';
+    card.style.cssText='margin-bottom:0;border-top:3px solid '+col;
+
+    // header
+    let h=`<div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #f0eeea">
+      <div class="avatar" style="background:${AVBG[pi%6]};color:${AVFG[pi%6]}">${p.name.slice(0,2)}</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:500">${p.name}</div>
+        <div style="font-size:11px;color:#888">G${p.startGrade+1}→G${final.gi+1} | 최종 <strong>${fmt(final.sal)}만</strong> | CR ${getCompaRatio(final.sal,getGrades()[final.gi]).toFixed(0)}%</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deletePerson(${pi})">삭제</button>
+    </div>`;
+
+    // 기본 설정
+    const gradeOpts=Array.from({length:n},(_,i)=>`<option value="${i}"${p.startGrade===i?' selected':''}>G${i+1}</option>`).join('');
+    h+=`<div class="editor-ctrl"><label>입사 직급</label>
+      <select onchange="persons[${pi}].startGrade=+this.value;applyScheduledPromotions(persons[${pi}]);renderAllEditors();updateTrajectoryCharts();">${gradeOpts}</select>
+    </div>`;
+    h+=`<div class="salary-ctrl"><label>입사 연봉</label>
+      <input type="range" min="1500" max="12000" step="100" value="${p.startSalary}" id="sal-range-${pi}"
+        oninput="persons[${pi}].startSalary=+this.value;this.nextElementSibling.textContent=fmt(this.value)+'만';updateTrajectoryCharts();">
+      <span class="val">${fmt(p.startSalary)}만</span>
+    </div>`;
+    h+=`<div class="editor-ctrl"><label>기간</label>
+      <select onchange="persons[${pi}].yearsCount=+this.value;while(persons[${pi}].years.length<persons[${pi}].yearsCount)persons[${pi}].years.push({rating:'B',action:'none'});applyScheduledPromotions(persons[${pi}]);renderAllEditors();updateTrajectoryCharts();">
+        <option value="10"${p.yearsCount===10?' selected':''}>10년</option>
+        <option value="15"${p.yearsCount===15?' selected':''}>15년</option>
+        <option value="20"${p.yearsCount===20?' selected':''}>20년</option>
+      </select>
+    </div>`;
+
+    // 빠른 패턴
+    const stepMode=BS.paySystem==='step';
+    h+=`<div style="font-size:11px;color:#888;margin:8px 0 4px">빠른 패턴 ${stepMode?'<span style="color:#993556">(호봉제: 성과 미반영)</span>':''}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px${stepMode?';opacity:.45;pointer-events:none':''}">
+      ${['전기간 S','전기간 A','전기간 B','전기간 C','S→C','C→S','S/B 번갈아'].map((label,ki)=>{
+        const codes=['S','A','B','C','StoC','CtoS','altSB'];
+        return `<button class="pattern-btn" style="font-size:10px;padding:3px 6px" onclick="applyPatternFor(${pi},'${codes[ki]}')">${label}</button>`;
+      }).join('')}
+    </div>`;
+
+    // 통계
+    h+=`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+      <span class="badge badge-S">S×${sN}</span>
+      <span class="badge badge-C">C×${cN}</span>
+      <span style="font-size:10px;color:#888">승진 ${pN}회</span>
+    </div>`;
+
+    // 연도별 행
+    h+=`<div style="font-size:11px;font-weight:500;color:#555;margin-bottom:4px">연도별 설정</div>
+    <div style="padding-right:2px" id="yr-rows-${pi}"></div>`;
+
+    card.innerHTML=h;
+    container.appendChild(card);
+
+    // 연도별 행 렌더링
+    const yrContainer=card.querySelector(`#yr-rows-${pi}`);
+    let curGi=p.startGrade;
+    for(let i=0;i<p.yearsCount;i++){
+      const yr=p.years[i]||{rating:'B',action:'none'};
+      const row=document.createElement('div');
+      row.className='year-row';
+      row.innerHTML=`<span class="year-num">${i+1}년</span>
+        <span class="year-gtag" style="color:${col}">G${curGi+1}</span>
+        <select class="yr-sel" style="width:58px${stepMode?';opacity:.45':''}"${stepMode?' disabled':''} onchange="persons[${pi}].years[${i}].rating=this.value;renderAllEditors();updateTrajectoryCharts();">
+          ${RATINGS.map(r=>`<option value="${r}"${yr.rating===r?' selected':''}>${r}</option>`).join('')}
+        </select>
+        <select class="yr-sel" style="flex:1" onchange="persons[${pi}].years[${i}].action=this.value;renderAllEditors();updateTrajectoryCharts();">
+          <option value="none"${yr.action==='none'?' selected':''}>횡보</option>
+          <option value="promo"${yr.action==='promo'?' selected':''}${curGi>=n-1?' disabled':''}>승진</option>
+        </select>`;
+      yrContainer.appendChild(row);
+      if(yr.action==='promo'&&curGi<n-1) curGi++;
+    }
+  });
+}
+
+// 특정 인원에 패턴 적용
+function applyPatternFor(pi, pt){
+  const p=persons[pi]; const n=p.yearsCount; const h=Math.floor(n/2);
+  for(let i=0;i<n;i++){
+    if(pt==='S') p.years[i].rating='S';
+    else if(pt==='A') p.years[i].rating='A';
+    else if(pt==='B') p.years[i].rating='B';
+    else if(pt==='C') p.years[i].rating='C';
+    else if(pt==='StoC') p.years[i].rating=i<h?'S':'C';
+    else if(pt==='CtoS') p.years[i].rating=i<h?'C':'S';
+    else if(pt==='altSB') p.years[i].rating=i%2===0?'S':'B';
+  }
+  renderAllEditors(); updateTrajectoryCharts();
+}
+
+// legacy stubs (called from old code paths — now no-ops or redirect)
+function renderPersonList(){ renderAllEditors(); }
+function loadEditor(){ renderAllEditors(); }
+function renderYearRows(){ renderAllEditors(); }
+
+function onYrChange(idx,field,val){persons[activeIdx].years[idx][field]=val;renderYearRows();renderPersonList();updateTrajectoryCharts();}
+
+function applyPattern(pt){
+  const p=persons[activeIdx]; const n=p.yearsCount; const h=Math.floor(n/2);
+  for(let i=0;i<n;i++){
+    if(pt==='S') p.years[i].rating='S';
+    else if(pt==='A') p.years[i].rating='A';
+    else if(pt==='B') p.years[i].rating='B';
+    else if(pt==='C') p.years[i].rating='C';
+    else if(pt==='StoC') p.years[i].rating=i<h?'S':'C';
+    else if(pt==='CtoS') p.years[i].rating=i<h?'C':'S';
+    else if(pt==='altSB') p.years[i].rating=i%2===0?'S':'B';
+  }
+  renderYearRows();renderPersonList();updateTrajectoryCharts();
+}
+
+
+
+function switchTab(t){
+  const ids=['system','band','trajectory','position'];
+  ids.forEach((id,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('active',id===t);
+    document.getElementById('tab-'+id).classList.toggle('active',id===t);
+  });
+  const g=getGrades();
+  if(t==='system'){
+    renderSystemDetail();
+  } else if(t==='band'){
+    applyModeUI();
+    drawBandSVG('band-svg-wrap-1',g);
+  } else if(t==='position'){
+    renderPositionAnalysis();
+  } else {
+    const tzEl=document.getElementById('t-payzone');
+    const tzFEl=document.getElementById('t-pzF');
+    const czEl=document.getElementById('t-compazone');
+    const czFEl=document.getElementById('t-czF');
+    if(tzEl) tzEl.checked=BS.payzone;
+    if(tzFEl){ tzFEl.value=BS.pzFactor; document.getElementById('t-pzF-v').textContent=BS.pzFactor+'%p'; }
+    if(czEl) czEl.checked=BS.compaZone;
+    if(czFEl){ czFEl.value=BS.czFactor; document.getElementById('t-czF-v').textContent=BS.czFactor+'%'; }
+    const pzRow=document.getElementById('t-pzF-row');
+    const czRow=document.getElementById('t-czF-row');
+    if(pzRow) pzRow.style.display=BS.payzone?'flex':'none';
+    if(czRow) czRow.style.display=BS.compaZone?'flex':'none';
+    renderAllEditors();
+    updateTrajectoryCharts();
+  }
+}
+
+// ===== 임금체계 선택/모드 UI =====
+const SYS_INFO={
+  cumulative:{name:'누적식 연봉제',badge:'badge-info'},
+  noncumulative:{name:'비누적식 연봉제',badge:'badge-warn'},
+  step:{name:'호봉제',badge:'badge-A'}
+};
+
+function selectPaySystem(mode){
+  BS.paySystem=mode;
+  document.querySelectorAll('[name=pay-sys]').forEach(r=>r.closest('.radio-opt').classList.toggle('selected',r.value===mode));
+  const el=document.querySelector(`[name=pay-sys][value="${mode}"]`); if(el) el.checked=true;
+  const b=document.getElementById('mode-badge');
+  if(b){ b.textContent=SYS_INFO[mode].name; b.className='badge '+SYS_INFO[mode].badge; }
+  applyModeUI();
+  renderSystemDetail();
+  updateBand();
+}
+
+// 모드에 따라 컨트롤 표시/라벨 전환
+function applyModeUI(){
+  const m=BS.paySystem;
+  const show=(id,on)=>{const e=document.getElementById(id); if(e) e.style.display=on?'':'none';};
+  // 전용 설정 카드
+  show('baseup-row', m==='noncumulative'); show('baseup-tip', m==='noncumulative');
+  show('step-block', m==='step');
+  show('cum-tip', m==='cumulative');
+  const spTitle=document.getElementById('sys-param-title');
+  if(spTitle) spTitle.textContent = m==='noncumulative'?'비누적식 전용 설정' : m==='step'?'호봉제 전용 설정' : '체계 전용 설정';
+  // 성과등급 카드 라벨 / 표시
+  const rt=document.getElementById('rate-card-title');
+  if(rt) rt.textContent = m==='noncumulative'?'성과등급별 성과급률 (Bonus %)' : m==='step'?'성과등급 (호봉제는 급여 미반영)' : '성과등급별 기본 인상률 (%)';
+  const rc=document.getElementById('rate-card');
+  if(rc) rc.style.opacity = m==='step'?'0.5':'1';
+  // payzone/compazone 행은 호봉제에서 무의미 → 숨김
+  show('rate-payzone-row', m!=='step');
+  const pzRow=document.getElementById('pz-row'); if(pzRow) pzRow.style.display=(m!=='step'&&BS.payzone)?'flex':'none';
+}
+
+function renderSystemDetail(){
+  const m=BS.paySystem;
+  const detail={
+    cumulative:'누적식 연봉제는 성과 인상률이 매년 기본급에 더해져 복리로 누적됩니다. 고성과자와 저성과자의 격차가 해마다 기하급수적으로 벌어지며, 강한 성과 동기부여가 가능하지만 누적 인건비 통제가 어렵고 한번 벌어진 격차는 되돌리기 어렵습니다.',
+    noncumulative:'비누적식(Zero-base) 연봉제는 기본급을 성과와 무관한 base-up으로만 올리고, 성과 차등은 당해 연도 일회성 성과급으로 지급합니다. 성과급은 기본급에 누적되지 않으므로 이듬해는 다시 기본급에서 재평가됩니다. 격차가 복리로 벌어지지 않아 인건비 통제가 쉽지만, 기본급 정체로 고성과자의 체감이 약해질 수 있습니다.',
+    step:'호봉제는 근속연수에 따라 사전에 정해진 임금표(Pay Scale)대로 매년 자동 인상됩니다. 성과등급은 급여에 영향을 주지 않고, 직급 변경(승진) 시점만 궤적에 반영됩니다. 예측 가능성과 안정성이 높지만 성과를 차등 보상하지 못하고 연공에 따른 인건비 부담이 누적됩니다.'
+  }[m];
+  const di=document.getElementById('system-detail');
+  if(di) di.textContent='💡 '+detail;
+
+  const pc={
+    cumulative:{pros:['성과에 따른 강한 동기부여','고성과자 장기 유인·리텐션','시장 경쟁력 있는 보상 가능'],cons:['누적 인건비 통제 어려움','격차가 복리로 확대','상한 도달·고직급 인건비 급증']},
+    noncumulative:{pros:['성과 보상하되 인건비 통제 용이','매년 재평가로 유연성 확보','기본급 리스크 낮음'],cons:['기본급 정체로 체감 보상 약화','우수 인재 장기 유인 약할 수 있음','매년 성과급 재원 확보 필요']},
+    step:{pros:['예측 가능·안정적 인건비','운영 단순, 공정성 시비 적음','장기 근속 유도'],cons:['성과 무차별 → 동기부여 약함','연공 인건비 부담 누적','우수 인재 이탈·무임승차 우려']}
+  }[m];
+  const box=document.getElementById('system-pros-cons');
+  if(box) box.innerHTML=`<div class="pros-cons">
+    <div class="pros"><h4>장점</h4><ul>${pc.pros.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+    <div class="cons"><h4>단점·유의</h4><ul>${pc.cons.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  </div>`;
+}
+
+// 초임 진입 기준 변경 시 전 직원 startSalary 동기화
+function syncEntryPos(){
+  const g=getGrades();
+  persons.forEach(p=>{
+    const grade=g[Math.min(p.startGrade,g.length-1)];
+    // 초임은 G1 기준 유형과 동일하게: min 기준이면 min, mid 기준이면 mid
+    p.startSalary=BS.baseRef==='min'?grade.min:grade.mid;
+  });
+  renderAllEditors();
+  updateTrajectoryCharts();
+}
+
+function initDefaults(){
+  const sP=Array.from({length:15},()=>({rating:'S',action:'none'}));
+  const mP=Array.from({length:15},(_,i)=>({rating:i%3===0?'S':i%3===1?'A':'B',action:'none'}));
+  const cP=Array.from({length:15},()=>({rating:'C',action:'none'}));
+  persons=[
+    {name:'김고성과(S)',startGrade:0,startSalary:3000,yearsCount:15,years:sP},
+    {name:'이보통(혼합)',startGrade:0,startSalary:3000,yearsCount:15,years:mP},
+    {name:'박저성과(C)',startGrade:0,startSalary:3000,yearsCount:15,years:cP},
+  ];
+  syncScheduledPromotions();
+  renderMidRiseInputs(); renderSpreadInputs(); renderPromoDurInputs(); renderStepRateInputs();
+  selectPromoMode('bonus'); syncGradeSelector();
+  selectPaySystem('cumulative');
+  updateBand();
+  renderAllEditors();
+  // ensure band chart drawn after layout
+  requestAnimationFrame(()=>{ const g=getGrades(); drawBandSVG('band-svg-wrap-1',g); });
+}
+
+initDefaults();
+loadStateFromHash();   // 링크에 설정이 있으면 복원
+hashReady=true;        // 이후 변경부터 주소창 자동 갱신
+// 외부에서 링크로 이동(뒤로/앞으로) 시 재적용
+window.addEventListener('hashchange',()=>{ if(!restoring) loadStateFromHash(); });
+// redraw SVGs on resize
+window.addEventListener('resize',()=>{
+  const g=getGrades();
+  drawBandSVG('band-svg-wrap-1',g);
+  if(persons.length>0){
+    const sims=persons.map(p=>simulate(p));
+    drawTrajSVG('band-svg-wrap-2',g,sims,persons.map(p=>p.name));
+    renderPositionAnalysis();
+  }
+});
+</script>
+</body>
+</html>
